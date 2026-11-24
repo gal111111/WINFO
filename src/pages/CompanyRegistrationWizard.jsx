@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { contact, languages } from '../content/site';
-import { Icon, consultationUrl } from '../components/SiteShell';
-import { submitEnquiry } from '../lib/enquiry';
+import { Icon } from '../components/SiteShell';
+import { useEnquirySubmission } from '../lib/useEnquirySubmission';
+import { EnquiryReceipt } from '../components/EnquiryReceipt';
 import { wizardCopy } from '../features/company-registration/wizardContent';
 import { PreparationChecklist } from '../features/company-registration/PreparationChecklist';
 import {
@@ -165,12 +166,11 @@ export function CompanyRegistrationWizard({ navigate, language, setLanguage }) {
     catch { return restoreWizardDraft(null, queryProfile); }
   });
   const [errors, setErrors] = useState([]);
-  const [status, setStatus] = useState('idle');
+  const { status, reference, submit: send, clearError } = useEnquirySubmission();
   const [draftAvailable, setDraftAvailable] = useState(true);
   const errorSummaryRef = useRef(null);
   const statusRef = useRef(null);
   const headingRef = useRef(null);
-  const sendingRef = useRef(false);
   const current = copy.steps[step];
   const payload = useMemo(() => toEnquiryPayload(data, language), [data, language]);
   const brief = useMemo(() => wizardEnquiryBrief(data, copy), [data, copy]);
@@ -202,9 +202,9 @@ export function CompanyRegistrationWizard({ navigate, language, setLanguage }) {
     setErrors(currentErrors => currentErrors.filter(field => field !== 'companyNames'));
   };
   const goToStep = (target) => {
-    if (sendingRef.current) return;
+    if (status === 'sending') return;
     setErrors([]);
-    setStatus('idle');
+    clearError();
     setStep(target);
   };
   const showErrors = nextErrors => {
@@ -217,7 +217,7 @@ export function CompanyRegistrationWizard({ navigate, language, setLanguage }) {
     else goToStep(Math.min(step + 1, WIZARD_STEPS - 1));
   };
   const submit = async () => {
-    if (sendingRef.current) return;
+    if (status === 'sending') return;
     for (let target = 0; target < WIZARD_STEPS - 1; target += 1) {
       const invalid = validateWizardStep(target, data);
       if (invalid.length) {
@@ -226,20 +226,12 @@ export function CompanyRegistrationWizard({ navigate, language, setLanguage }) {
         return;
       }
     }
-    sendingRef.current = true;
-    setStatus('sending');
-    try {
-      await submitEnquiry(payload);
-      try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* Delivery was confirmed; draft cleanup is secondary. */ }
-      setStatus('success');
-    } catch {
-      setStatus('error');
-    } finally {
-      sendingRef.current = false;
+    if (await send(payload)) {
+      try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* The receipt remains available. */ }
     }
   };
 
-  if (status === 'success') return <main className="registration-wizard"><WizardHeader language={language} setLanguage={setLanguage} navigate={navigate} copy={copy} /><section className="wizard-success wizard-shell" role="status"><span className="wizard-success-mark" aria-hidden="true"><Icon name="check" size={28} /></span><p className="hero-kicker">WINFO</p><h1 ref={headingRef} tabIndex="-1">{copy.success.title}</h1><p>{copy.success.text}</p><div><button type="button" className="button" onClick={() => navigate('/')}>{copy.success.home}</button><a className="button button-secondary" href={consultationUrl(copy.eyebrow, language)} target="_blank" rel="noreferrer">{copy.success.whatsapp}</a></div><PreparationChecklist data={data} language={language} /></section></main>;
+  if (status === 'success') return <main className="registration-wizard"><WizardHeader language={language} setLanguage={setLanguage} navigate={navigate} copy={copy} /><section className="wizard-success wizard-shell"><span className="wizard-success-mark" aria-hidden="true"><Icon name="check" size={28} /></span><p className="hero-kicker">WINFO</p><h1 ref={headingRef} tabIndex="-1">{copy.success.title}</h1><p>{copy.success.text}</p><EnquiryReceipt reference={reference} language={language}><button type="button" className="button button-secondary" onClick={() => navigate('/')}>{copy.success.home}</button></EnquiryReceipt><PreparationChecklist data={data} language={language} /></section></main>;
 
   return <main className={`registration-wizard${step > 0 ? ' is-in-progress' : ''}`}>
     <WizardHeader language={language} setLanguage={setLanguage} navigate={navigate} copy={copy} />

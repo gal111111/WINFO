@@ -11,6 +11,17 @@ const TYPE_LABELS = {
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REFERENCE_PATTERN = /^WF-[0-9A-F]{8}-[0-9A-F]{8}$/;
+
+export function createEnquiryReference() {
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(8));
+  const value = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+  return `WF-${value.slice(0, 8)}-${value.slice(8)}`;
+}
+
+export function isEnquiryReference(value) {
+  return typeof value === 'string' && REFERENCE_PATTERN.test(value);
+}
 
 export function isValidEnquiryContact(value) {
   const contact = clean(value, 180);
@@ -25,13 +36,17 @@ export async function submitEnquiry(payload, options = {}) {
 
   const type = clean(payload.type, 60) || 'website';
   const typeLabel = TYPE_LABELS[type] || type;
+  const reference = options.reference ?? createEnquiryReference();
+  if (!isEnquiryReference(reference)) throw new Error('invalid_enquiry_reference');
   const name = clean(payload.name, 120);
   const contact = clean(payload.contact, 180);
   const service = clean(payload.service, 140);
 
   /* Readable fields, in the order the notification email should read.
      Empty values are dropped so the inbox stays easy to scan. */
+  const isSiteEndpoint = new URL(endpoint, 'https://winfo.hk').pathname === '/api/enquiry';
   const fields = {
+    '查詢編號': reference,
     '查詢類型': typeLabel,
     '需要業務／服務': service,
     '稱呼': name,
@@ -49,9 +64,11 @@ export async function submitEnquiry(payload, options = {}) {
     '同意私隱政策': payload.consent ? '是' : '',
   };
 
-  const body = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== ''));
+  const body = isSiteEndpoint
+    ? { ...payload, name, contact, service, type, reference }
+    : Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== ''));
   body.type = type;
-  body._subject = clean(`【WINFO ${typeLabel}】${[service, name, contact].filter(Boolean).join('｜')}`, 200);
+  body.subject = clean(`【WINFO ${typeLabel}】${reference}${service ? `｜${service}` : ''}`, 200);
   /* So the recipient can reply straight to the visitor when an email was given. */
   if (EMAIL_PATTERN.test(contact)) {
     body.email = contact;
@@ -71,10 +88,11 @@ export async function submitEnquiry(payload, options = {}) {
     if (!response.ok) throw new Error('enquiry_delivery_failed');
     const result = await response.json();
     if (!result || typeof result !== 'object' || Array.isArray(result)
-      || result.ok === false || result.error || result.errors?.length) {
+      || result.ok === false || result.error || result.errors?.length
+      || (result.ok !== true && !(typeof result.next === 'string' && result.next.trim()))) {
       throw new Error('enquiry_delivery_not_confirmed');
     }
-    return result;
+    return { ...result, reference };
   } finally {
     clearTimeout(timer);
   }

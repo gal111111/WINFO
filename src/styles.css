@@ -39,6 +39,12 @@
 .form-success { padding:30px; display:grid; gap:18px; align-content:start; border:1px solid var(--line); border-radius:var(--radius); background:#fff; }
 .form-success strong { color:var(--navy); font-size:15px; line-height:1.75; }
 .form-success-actions { display:flex; flex-wrap:wrap; gap:12px; }
+.enquiry-receipt { display:grid; width:100%; min-width:0; gap:12px; text-align:start; }
+.enquiry-receipt p { margin:0; line-height:1.55; }
+.enquiry-receipt [role="status"] { color:var(--navy); font-weight:700; }
+.enquiry-receipt-field { display:grid; gap:6px; color:var(--navy); font-weight:700; }
+.enquiry-receipt-field input { width:min(100%,24ch); padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:#f4f8ff; color:var(--navy); font:600 1rem ui-monospace,monospace; }
+.enquiry-receipt-field input:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
 .footer-bottom>div { display:flex; gap:16px; }
 .cookie-notice { position:fixed; z-index:50; left:22px; bottom:22px; width:min(390px,calc(100% - 44px)); padding:20px; border:1px solid var(--line); border-radius:var(--radius); background:#fff; box-shadow:0 18px 46px rgba(23,59,114,.2); }
 .cookie-notice strong { color:var(--navy); font-size:15px; }.cookie-notice p { margin:9px 0 14px; color:var(--muted); font-size:12px; line-height:1.6; }.cookie-notice div { display:flex; flex-wrap:wrap; align-items:center; gap:11px; }.cookie-notice .button { min-height:40px; padding:0 13px; }.cookie-notice button:not(.button) { border:0; padding:8px 0; background:none; color:var(--navy); font-size:12px; font-weight:700; }
@@ -511,7 +517,7 @@ textarea.wizard-control { min-height:112px; padding-top:12px; resize:vertical; l
 .wizard-success-mark { width:64px; height:64px; margin:0 auto 24px; display:grid; place-items:center; border-radius:50%; background:#eaf4ff; color:var(--blue); }
 .wizard-success h1 { margin:14px 0; color:var(--navy); font-size:clamp(38px,5vw,60px); line-height:1.1; }
 .wizard-success>p:not(.hero-kicker) { max-width:600px; margin:0 auto; color:var(--muted); font-size:16px; line-height:1.75; }
-.wizard-success>div { margin-top:28px; display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
+.wizard-success>.enquiry-receipt { max-width:660px; margin:28px auto 0; padding:clamp(16px,4vw,28px); border:1px solid var(--line); border-radius:var(--radius); background:#fff; }
 
 @media (max-width:900px) {
   .registration-start-layout { grid-template-columns:1fr; gap:28px; }
@@ -550,7 +556,6 @@ textarea.wizard-control { min-height:112px; padding-top:12px; resize:vertical; l
   .wizard-actions { position:sticky; z-index:5; bottom:0; margin-right:-16px; margin-left:-16px; padding:14px 16px max(14px,env(safe-area-inset-bottom)); box-shadow:0 -10px 25px rgba(23,59,114,.1); }
   .wizard-actions .button { min-width:0; flex:1; }
   .wizard-success { padding-top:75px; }
-  .wizard-success>div { display:grid; }
 }
 /* Enquiry review, recovery and keyboard navigation. */
 .wizard-card-heading { grid-template-columns:1fr; }

@@ -1,3 +1,5 @@
+import { isEnquiryReference } from '../../src/lib/enquiry.js';
+
 const MAX_LENGTH = 2_000;
 const ALLOWED_TYPES = new Set(['general', 'company-registration', 'bud-eligibility']);
 
@@ -20,7 +22,7 @@ function isAllowedOrigin(request) {
 }
 
 function emailContent(data) {
-  const rows = [['Submission type', data.type], ['Name', data.name], ['Phone or email', data.contact], ['Service', data.service], ['Timing', data.timing], ['Founder profile', data.profile], ['Preferred company name(s)', data.companyNames], ['Business nature', data.business], ['Registered address needed', data.needsAddress], ['Directors / shareholders', data.directors], ['Message', data.message], ['Initial outcome', data.outcome], ['Yes answers', data.yesCount], ['Eligibility answers', data.answers]].filter(([, item]) => item);
+  const rows = [['Enquiry reference', data.reference], ['Submission type', data.type], ['Name', data.name], ['Phone or email', data.contact], ['Service', data.service], ['Timing', data.timing], ['Founder profile', data.profile], ['Preferred company name(s)', data.companyNames], ['Business nature', data.business], ['Registered address needed', data.needsAddress], ['Directors / shareholders', data.directors], ['Message', data.message], ['Initial outcome', data.outcome], ['Yes answers', data.yesCount], ['Eligibility answers', data.answers]].filter(([, item]) => item);
   return {
     text: rows.map(([label, item]) => `${label}: ${item}`).join('\n'),
     html: `<h2>New WINFO website enquiry</h2><table>${rows.map(([label, item]) => `<tr><th align="left" style="padding:8px 16px 8px 0">${escapeHtml(label)}</th><td style="padding:8px 0;white-space:pre-wrap">${escapeHtml(item)}</td></tr>`).join('')}</table>`,
@@ -51,6 +53,7 @@ export async function onRequestPost({ request, env }) {
   if (value(body.website)) return json({ ok: true });
 
   const data = {
+    reference: isEnquiryReference(body.reference) ? body.reference : '',
     type: value(body.type, 60), name: value(body.name, 120), contact: value(body.contact, 180),
     service: value(body.service, 140), timing: value(body.timing, 100), profile: value(body.profile, 100),
     companyNames: value(body.companyNames, 280), business: value(body.business, 500),
@@ -66,9 +69,10 @@ export async function onRequestPost({ request, env }) {
 
   const content = emailContent(data);
   const replyTo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contact) ? data.contact : undefined;
+  const subjectPrefix = data.reference ? `[WINFO ${data.reference}]` : '[WINFO]';
   const subject = data.type === 'bud-eligibility'
-    ? `[WINFO] BUD eligibility check: ${data.yesCount} yes`
-    : `[WINFO] ${data.type === 'company-registration' ? 'Company registration' : 'General'} enquiry from ${data.name}`;
+    ? `${subjectPrefix} BUD eligibility check: ${data.yesCount} yes`
+    : `${subjectPrefix} ${data.type === 'company-registration' ? 'Company registration' : 'General'} enquiry`;
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: env.ENQUIRY_FROM_EMAIL, to: [env.ENQUIRY_RECIPIENT], reply_to: replyTo, subject, text: content.text, html: content.html }),
