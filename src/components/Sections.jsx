@@ -3,6 +3,7 @@ import { formatPrice, getExtendedContent, getUi, googleRating, pricingData, trus
 import { Icon, LinkButton, consultationUrl } from './SiteShell';
 import { useEnquirySubmission } from '../lib/useEnquirySubmission';
 import { EnquiryReceipt } from './EnquiryReceipt';
+import { contactEnquiryUrl, enquiryServiceLabel, enquiryServices } from '../lib/enquiryService';
 
 export function Reveal({ children, className = '', delay = 0, as: Tag = 'div', ...rest }) {
   const ref = useRef(null);
@@ -23,7 +24,21 @@ export function FAQ({ items, title, language }) { const [open, setOpen] = useSta
 export function FinalCta({ title, text, topic, language }) { const copy = getUi(language); return <section className="final-cta"><div className="container final-cta-inner"><div><h2>{title || copy.setUpTitle}</h2><p>{text || copy.setUpText}</p></div><a className="button button-light" href={consultationUrl(topic || copy.initialConsultation, language)} target="_blank" rel="noreferrer">{copy.whatsappEnquiry} <Icon name="arrow" size={16} /></a></div></section>; }
 export function ProcessList({ items, compact = false }) { return <ol className={`process-list ${compact ? 'compact' : ''}`}>{items.map(([number, title, text]) => <li key={number}><span>{number}</span><div><h3>{title}</h3><p>{text}</p></div><span className="process-status" aria-hidden="true" /></li>)}</ol>; }
 export function Checklist({ items, dark = false }) { return <ul className={`checklist ${dark ? 'dark' : ''}`}>{items.map((item) => <li key={item}><Icon name="check" size={18} /><span>{item}</span></li>)}</ul>; }
-export function ConsultationPanel({ title, text, topic, navigate, language, documentsTarget = '#documents', documentsLabel, label, whatsappLabel }) { const copy = getUi(language); return <section id="consultation" className="consultation-panel"><div className="container consultation-grid"><div><span className="section-label">{label || copy.initialConsultation}</span><h2>{title || copy.consultationTitle}</h2><p>{text || copy.consultationText}</p></div><div className="consultation-actions"><a className="button" href={consultationUrl(topic || copy.initialConsultation, language)} target="_blank" rel="noreferrer">{whatsappLabel || copy.whatsappEnquiry} <Icon name="arrow" size={16} /></a><LinkButton to={documentsTarget} navigate={navigate} className="button-secondary">{documentsLabel || copy.viewDocuments}</LinkButton><small>{copy.noSensitive}</small></div></div></section>; }
+export function ConsultationPanel({ title, text, topic, navigate, language, documentsTarget = '#documents', documentsLabel, label, whatsappLabel, enquiryService }) {
+  const copy = getUi(language);
+  const consultationTopic = enquiryService ? enquiryServiceLabel(copy, enquiryService) : topic || copy.initialConsultation;
+  return <section id="consultation" className="consultation-panel">
+    <div className="container consultation-grid">
+      <div><span className="section-label">{label || copy.initialConsultation}</span><h2>{title || copy.consultationTitle}</h2><p>{text || copy.consultationText}</p></div>
+      <div className="consultation-actions">
+        <a className="button" href={consultationUrl(consultationTopic, language)} target="_blank" rel="noreferrer">{whatsappLabel || copy.whatsappEnquiry} <Icon name="arrow" size={16} /></a>
+        {enquiryService && <LinkButton to={contactEnquiryUrl(enquiryService)} navigate={navigate} className="button-secondary">{copy.enquiryCta}</LinkButton>}
+        {documentsTarget && <LinkButton to={documentsTarget} navigate={navigate} className="button-secondary">{documentsLabel || copy.viewDocuments}</LinkButton>}
+        <small>{copy.noSensitive}</small>
+      </div>
+    </div>
+  </section>;
+}
 
 export function TestimonialSection({ language, testimonials, compact = false, serviceType }) {
   const copy = getUi(language);
@@ -94,8 +109,8 @@ function EnquirySuccess({ language, copy, reference, onReset }) {
   </EnquiryReceipt></div>;
 }
 
-function EnquiryFallback({ language, copy }) {
-  return <p className="form-fallback">{copy.enquiryFallback} <a href={consultationUrl(copy.initialConsultation, language)} target="_blank" rel="noreferrer">{copy.whatsappEnquiry}</a> {copy.enquiryFallbackOr} <a href={`mailto:${copy.contactEmail}`}>{copy.contactEmail}</a></p>;
+function EnquiryFallback({ language, copy, topic = copy.initialConsultation }) {
+  return <p className="form-fallback">{copy.enquiryFallback} <a href={consultationUrl(topic, language)} target="_blank" rel="noreferrer">{copy.whatsappEnquiry}</a> {copy.enquiryFallbackOr} <a href={`mailto:${copy.contactEmail}`}>{copy.contactEmail}</a></p>;
 }
 
 export function RegistrationInquiry({ language, kind = 'local', needsAddress = false, setNeedsAddress = () => {} }) {
@@ -118,15 +133,42 @@ export function RegistrationStart({ language, kind = 'local', navigate }) {
   return <section className="section registration-start" id="registration-inquiry"><div className="container registration-start-layout"><div><SectionHeading label={copy.registrationInquiry} title={copy.setUpTitle} text={copy.registrationIntro} /><div className="registration-start-steps">{steps.map((item, index) => <span key={item}><b>0{index + 1}</b>{item}</span>)}</div><p className="form-note">{copy.noSensitive}</p></div><div className="registration-start-action"><LinkButton to={`/start/company-registration?profile=${kind}`} navigate={navigate}>{startLabel}</LinkButton></div></div></section>;
 }
 
-export function ContactInquiry({ language }) {
+export function ContactInquiry({ language, service, topic, onServiceChange }) {
   const copy = getUi(language);
-  const [form, setForm] = useState({ service: copy.enquiryServices[0], timing: copy.enquiryTimings[0] });
+  const [form, setForm] = useState({ timing: copy.enquiryTimings[0] });
   const { status, reference, submit: send, reset: resetSubmission } = useEnquirySubmission();
-  const update = (event) => setForm({ ...form, [event.target.name]: event.target.value });
+  const serviceName = enquiryServiceLabel(copy, service);
+  const update = (event) => {
+    const { name, value } = event.target;
+    setForm(previous => ({ ...previous, [name]: value }));
+  };
   const submit = (event) => {
     event.preventDefault();
-    void send({ ...form, type: 'general' });
+    void send({ ...form, service: serviceName, type: 'general' });
   };
-  const reset = () => { setForm({ service: copy.enquiryServices[0], timing: copy.enquiryTimings[0] }); resetSubmission(); };
-  return <section className="section inquiry-section" id="contact-enquiry"><div className="container inquiry-layout"><div><SectionHeading label={copy.contactFormLabel} title={copy.contactFormTitle} text={copy.contactFormText} /><p className="form-note">{copy.contactFormNote}</p></div>{status === 'success' ? <EnquirySuccess language={language} copy={copy} reference={reference} onReset={reset} /> : <form className="inquiry-form contact-inquiry-form" onSubmit={submit}><label><span>{copy.name}<em className="req" aria-hidden="true">{copy.requiredMark}</em></span><input name="name" value={form.name || ''} onChange={update} autoComplete="name" required /></label><label><span>{copy.contactMethod}<em className="req" aria-hidden="true">{copy.requiredMark}</em></span><input name="contact" value={form.contact || ''} onChange={update} autoComplete="email" required /></label><label><span>{copy.enquiryService}</span><select name="service" value={form.service} onChange={update}>{copy.enquiryServices.map((item) => <option key={item}>{item}</option>)}</select></label><label><span>{copy.enquiryTiming}</span><select name="timing" value={form.timing} onChange={update}>{copy.enquiryTimings.map((item) => <option key={item}>{item}</option>)}</select></label><label><span>{copy.enquiryMessage}<em className="opt">{copy.optionalMark}</em></span><textarea name="message" rows="4" placeholder={copy.enquiryMessagePlaceholder} value={form.message || ''} onChange={update} /></label><label className="form-consent"><input name="consent" type="checkbox" checked={Boolean(form.consent)} onChange={(event) => setForm({ ...form, consent: event.target.checked })} required /><span>{copy.enquiryConsent} <a href="/privacy-policy">{copy.privacyTitle}</a></span></label><label className="honeypot" aria-hidden="true">Website<input name="website" tabIndex="-1" autoComplete="off" value={form.website || ''} onChange={update} /></label><button className="button" type="submit" disabled={status === 'sending'}>{status === 'sending' ? copy.enquirySending : copy.enquirySubmit} <Icon name="arrow" size={16} /></button><EnquiryStatus status={status} copy={copy} /><EnquiryFallback language={language} copy={copy} /></form>}</div></section>;
+  const reset = () => { setForm({ timing: copy.enquiryTimings[0] }); resetSubmission(); };
+
+  return <section className="section inquiry-section" id="contact-enquiry">
+    <div className="container inquiry-layout">
+      <div><SectionHeading label={copy.contactFormLabel} title={copy.contactFormTitle} text={copy.contactFormText} /><p className="form-note">{copy.contactFormNote}</p></div>
+      {status === 'success' ? <EnquirySuccess language={language} copy={copy} reference={reference} onReset={reset} /> :
+        <form className="inquiry-form contact-inquiry-form" onSubmit={submit}>
+          <label><span>{copy.name}<em className="req" aria-hidden="true">{copy.requiredMark}</em></span><input name="name" value={form.name || ''} onChange={update} autoComplete="name" required /></label>
+          <label><span>{copy.contactMethod}<em className="req" aria-hidden="true">{copy.requiredMark}</em></span><input name="contact" value={form.contact || ''} onChange={update} autoComplete="email" required /></label>
+          <label>
+            <span>{copy.enquiryService}</span>
+            <select name="service" value={service} onChange={(event) => onServiceChange(event.target.value)} disabled={status === 'sending'}>
+              {enquiryServices.map(id => <option key={id} value={id}>{enquiryServiceLabel(copy, id)}</option>)}
+            </select>
+          </label>
+          <label><span>{copy.enquiryTiming}</span><select name="timing" value={form.timing} onChange={update}>{copy.enquiryTimings.map(item => <option key={item}>{item}</option>)}</select></label>
+          <label><span>{copy.enquiryMessage}<em className="opt">{copy.optionalMark}</em></span><textarea name="message" rows="4" placeholder={copy.enquiryMessagePlaceholder} value={form.message || ''} onChange={update} /></label>
+          <label className="form-consent"><input name="consent" type="checkbox" checked={Boolean(form.consent)} onChange={(event) => setForm({ ...form, consent: event.target.checked })} required /><span>{copy.enquiryConsent} <a href="/privacy-policy">{copy.privacyTitle}</a></span></label>
+          <label className="honeypot" aria-hidden="true">Website<input name="website" tabIndex="-1" autoComplete="off" value={form.website || ''} onChange={update} /></label>
+          <button className="button" type="submit" disabled={status === 'sending'}>{status === 'sending' ? copy.enquirySending : copy.enquirySubmit} <Icon name="arrow" size={16} /></button>
+          <EnquiryStatus status={status} copy={copy} />
+          <EnquiryFallback language={language} copy={copy} topic={topic} />
+        </form>}
+    </div>
+  </section>;
 }
