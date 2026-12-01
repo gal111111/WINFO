@@ -32,15 +32,20 @@ const routes = {
 };
 
 function useRoute() {
-  const getPath = () => window.location.pathname.replace(/\/$/, '') || '/';
-  const [path, setPath] = useState(getPath);
-  useEffect(() => { const onPopState = () => setPath(getPath()); window.addEventListener('popstate', onPopState); return () => window.removeEventListener('popstate', onPopState); }, []);
-  const navigate = (to) => {
+  const getLocation = () => ({
+    path: window.location.pathname.replace(/\/$/, '') || '/',
+    search: window.location.search,
+  });
+  const [location, setLocation] = useState(getLocation);
+  useEffect(() => { const onPopState = () => setLocation(getLocation()); window.addEventListener('popstate', onPopState); return () => window.removeEventListener('popstate', onPopState); }, []);
+  const navigate = (to, { replace = false } = {}) => {
     const [nextPath = '', anchor] = to.split('#');
     if (!nextPath && anchor) { document.querySelector(`#${anchor}`)?.scrollIntoView({ behavior: 'smooth' }); return; }
     const targetPath = nextPath || '/';
-    window.history.pushState({}, '', anchor ? `${targetPath}#${anchor}` : targetPath);
-    setPath(targetPath.split('?')[0]);
+    const method = replace ? 'replaceState' : 'pushState';
+    window.history[method]({}, '', anchor ? `${targetPath}#${anchor}` : targetPath);
+    setLocation(getLocation());
+    if (replace) return;
     requestAnimationFrame(() => anchor ? document.querySelector(`#${anchor}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : window.scrollTo({ top: 0, behavior: 'auto' }));
   };
   useEffect(() => {
@@ -48,12 +53,12 @@ function useRoute() {
     if (!anchor) return undefined;
     const frame = requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     return () => cancelAnimationFrame(frame);
-  }, [path]);
-  return [path, navigate];
+  }, [location.path]);
+  return [location, navigate];
 }
 
 function App() {
-  const [path, navigate] = useRoute();
+  const [{ path, search }, navigate] = useRoute();
   const [language, setLanguage] = useState(initialLanguage);
   const route = routes[path];
   const copy = getUi(language);
@@ -79,7 +84,7 @@ function App() {
   }, [path, copy]);
   const Page = route?.component || NotFoundPage;
   if (route?.standalone) return <Page navigate={navigate} language={language} setLanguage={setLanguage} />;
-  return <SiteShell key={language} navigate={navigate} path={path} language={language} setLanguage={setLanguage}><main id="main-content" tabIndex="-1"><Page navigate={navigate} kind={route?.kind} language={language} setLanguage={setLanguage} /></main></SiteShell>;
+  return <SiteShell key={language} navigate={navigate} path={path} language={language} setLanguage={setLanguage}><main id="main-content" tabIndex="-1"><Page navigate={navigate} kind={route?.kind} language={language} setLanguage={setLanguage} search={search} /></main></SiteShell>;
 }
 
 export default App;

@@ -17,7 +17,7 @@ export function ScienceParkPage({ navigate, language }) {
     <section id="science-park-note" className="section documents-band"><div className="container documents-layout"><SectionHeading label={page.noteLabel} title={page.noteTitle} /><Checklist items={page.noteItems} /></div></section>
     <FAQ items={page.faqs} title={page.faqTitle} language={language} />
     <TestimonialSection language={language} testimonials={extended.testimonials} compact />
-    <ConsultationPanel navigate={navigate} language={language} topic={page.label} title={page.panelTitle} text={page.panelText} documentsTarget="#science-park-note" />
+    <ConsultationPanel navigate={navigate} language={language} enquiryService="science-park" title={page.panelTitle} text={page.panelText} documentsTarget="#science-park-note" />
     <FinalCta language={language} title={page.finalTitle} text={page.finalText} topic={page.label} />
   </>;
 }

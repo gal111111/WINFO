@@ -1,6 +1,7 @@
 import { contact, formatPrice, getExtendedContent, getUi, pricingData, toSimplified } from '../content/site';
 import { Icon, LinkButton, consultationUrl } from '../components/SiteShell';
 import { Breadcrumb, Checklist, ConsultationPanel, ContactInquiry, FinalCta, HeroMedia, SectionHeading, TestimonialSection } from '../components/Sections';
+import { contactEnquiryUrl, enquiryServiceFromSearch, enquiryServiceLabel } from '../lib/enquiryService';
 
 const zh = (language, value) => (language === 'zh-Hans' ? toSimplified(value) : value);
 
@@ -15,12 +16,19 @@ const crumbs = {
 
 const HERO_IMAGES = { about: '/about-office.jpg', cases: '/about-office.jpg', crossBorder: '/cross-border.jpg', maintenance: '/compliance-desk.jpg', contact: '/address-mail.jpg' };
 
-export function ContentPage({ kind, navigate, language }) {
+const CONTENT_SERVICES = { maintenance: 'compliance', crossBorder: 'cross-border' };
+
+export function ContentPage({ kind, navigate, language, search }) {
   const copy = getUi(language);
   const extended = getExtendedContent(language);
   const page = extended.pages[kind];
   const isPricing = kind === 'pricing';
   const isContact = kind === 'contact';
+  const contentService = CONTENT_SERVICES[kind];
+  const service = enquiryServiceFromSearch(search);
+  const topicService = isContact ? service : contentService;
+  let topic = page.label;
+  if (topicService) topic = topicService === 'unsure' ? copy.initialConsultation : enquiryServiceLabel(copy, topicService);
   const crumb = language === 'en' ? crumbs[kind].en : crumbs[kind].zh;
   const heroImage = HERO_IMAGES[kind];
 
@@ -29,14 +37,17 @@ export function ContentPage({ kind, navigate, language }) {
   return <>
     <section className={`detail-hero content-hero${heroImage ? ' has-media' : ''}`}>{heroImage && <HeroMedia image={heroImage} />}<div className="container">
       <Breadcrumb current={crumb} navigate={navigate} language={language} />
-      <div className="content-hero-copy"><p className="hero-kicker">{page.label}</p><h1>{page.title}</h1><p>{page.lead}</p><div className="hero-actions"><a className="button" href={consultationUrl(page.label, language)} target="_blank" rel="noreferrer">{isContact ? (language === 'en' ? 'Ask a professional adviser' : zh(language, '諮詢專業顧問')) : copy.freeConsultation} <Icon name="arrow" size={16} /></a></div></div>
+      <div className="content-hero-copy"><p className="hero-kicker">{page.label}</p><h1>{page.title}</h1><p>{page.lead}</p><div className="hero-actions"><a className="button" href={consultationUrl(topic, language)} target="_blank" rel="noreferrer">{isContact ? (language === 'en' ? 'Ask a professional adviser' : zh(language, '諮詢專業顧問')) : copy.freeConsultation} <Icon name="arrow" size={16} /></a></div></div>
     </div></section>
     <section className="section"><div className="container"><SectionHeading label={page.label} title={isPricing ? (language === 'en' ? 'Choose a conversation, not a generic package.' : zh(language, '先選一個對話方向\n不用硬套套餐')) : isContact ? (language === 'en' ? 'Start your business planning, wherever you are' : zh(language, '隨時隨地\n開展您的商業佈局')) : (language === 'en' ? 'A clear working framework.' : zh(language, '清楚的服務框架'))} text={isPricing ? page.note : isContact ? (language === 'en' ? 'Choose the contact route that suits you; a dedicated business adviser will support every step.' : zh(language, '依您的偏好選擇聯絡途徑，專業企業顧問將全程協助您每一步。')) : page.lead} />
-      <div className={`content-card-grid ${isPricing ? 'pricing-grid' : ''}`}>{page.cards.map(([title, text, items]) => <article key={title}><span>{page.label}</span><h2>{title}</h2><p>{text}</p>{items && <Checklist dark items={items} />}{isContact && title.includes('WhatsApp') && <a className="inline-link" href={consultationUrl(copy.initialConsultation, language)} target="_blank" rel="noreferrer">{copy.whatsappEnquiry} <Icon name="arrow" size={15} /></a>}{isContact && (title === 'Email' || title === '電郵' || title === '电邮' || title === '邮箱') && <a className="inline-link" href={`mailto:${contact.email}`}>{contact.email} <Icon name="arrow" size={15} /></a>}{isContact && (title === 'Hong Kong office' || title === '香港辦公室' || title === '香港办公室') && <a className="inline-link" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">{language === 'en' ? 'Open in Maps' : zh(language, '在地圖中查看')} <Icon name="arrow" size={15} /></a>}</article>)}</div>
+      <div className={`content-card-grid ${isPricing ? 'pricing-grid' : ''}`}>{page.cards.map(([title, text, items]) => <article key={title}><span>{page.label}</span><h2>{title}</h2><p>{text}</p>{items && <Checklist dark items={items} />}{isContact && title.includes('WhatsApp') && <a className="inline-link" href={consultationUrl(topic, language)} target="_blank" rel="noreferrer">{copy.whatsappEnquiry} <Icon name="arrow" size={15} /></a>}{isContact && (title === 'Email' || title === '電郵' || title === '电邮' || title === '邮箱') && <a className="inline-link" href={`mailto:${contact.email}`}>{contact.email} <Icon name="arrow" size={15} /></a>}{isContact && (title === 'Hong Kong office' || title === '香港辦公室' || title === '香港办公室') && <a className="inline-link" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">{language === 'en' ? 'Open in Maps' : zh(language, '在地圖中查看')} <Icon name="arrow" size={15} /></a>}</article>)}</div>
       <p className="page-note">{page.note}</p></div></section>
     <TestimonialSection language={language} testimonials={extended.testimonials} compact />
-    {isContact ? <><ContactActions language={language} navigate={navigate} /><ContactInquiry language={language} /></> : <ConsultationPanel language={language} navigate={navigate} topic={page.label} documentsTarget="/contact#contact-enquiry" documentsLabel={copy.enquiryCta} />}
-    <FinalCta language={language} topic={page.label} />
+    {isContact ? <>
+      <ContactActions language={language} navigate={navigate} topic={topic} />
+      <ContactInquiry language={language} service={service} topic={topic} onServiceChange={(next) => navigate(contactEnquiryUrl(next, search), { replace: true })} />
+    </> : <ConsultationPanel language={language} navigate={navigate} topic={topic} enquiryService={contentService} documentsTarget={contentService ? null : contactEnquiryUrl()} documentsLabel={copy.enquiryCta} />}
+    <FinalCta language={language} topic={topic} />
   </>;
 }
 
@@ -67,8 +78,8 @@ function PricingPage({ navigate, language, page, copy }) {
     },
   ];
   const otherServices = isEnglish
-    ? [['Annual compliance', 'Annual filing, renewal and ongoing operational support are scoped around your company’s actual position.', '/services/maintenance'], ['BUD Fund support', 'Project eligibility, application preparation and coordination are quoted separately by scope.', '/bud-fund']]
-    : [['年度合規與營運', '週年申報、續期及日常營運支援，會按公司實際情況釐清範圍', '/services/maintenance'], ['BUD 申請支援', '項目資格、申請資料及協調工作，會按項目範圍另行報價', '/bud-fund']];
+    ? [['Annual compliance', 'Annual filing, renewal and ongoing operational support are scoped around your company’s actual position.', '/services/compliance'], ['BUD Fund support', 'Project eligibility, application preparation and coordination are quoted separately by scope.', '/bud-fund']]
+    : [['年度合規與營運', '週年申報、續期及日常營運支援，會按公司實際情況釐清範圍', '/services/compliance'], ['BUD 申請支援', '項目資格、申請資料及協調工作，會按項目範圍另行報價', '/bud-fund']];
 
   return <>
     <section className="detail-hero content-hero pricing-hero"><div className="container">
@@ -86,7 +97,7 @@ function PricingPage({ navigate, language, page, copy }) {
   </>;
 }
 
-function ContactActions({ language, navigate }) {
+function ContactActions({ language, navigate, topic }) {
   const copy = getUi(language);
   const isEn = language === 'en';
   const options = [
@@ -111,6 +122,6 @@ function ContactActions({ language, navigate }) {
   ];
   return <section className="section contact-choice" id="contact-choice"><div className="container">
     <SectionHeading label={isEn ? 'How to reach us' : zh(language, '聯絡方式')} title={isEn ? 'Talk now, or write it down first?' : zh(language, '想即時對話\n還是先整理好資料？')} text={isEn ? 'Both routes work. WhatsApp suits a quick question; the form suits sharing your background and timing in your own time.' : zh(language, '兩種都可以：WhatsApp 適合想盡快問清楚；查詢表適合先寫下背景和時間安排')} />
-    <div className="choice-grid">{options.map((option) => <article className={`choice-card choice-${option.key}`} key={option.key}><span className="choice-kicker">{option.kicker}</span><h3>{option.title}</h3><p>{option.text}</p>{option.external ? <a className="button" href={consultationUrl(copy.initialConsultation, language)} target="_blank" rel="noreferrer">{option.cta} <Icon name="arrow" size={16} /></a> : <LinkButton to="/contact#contact-enquiry" navigate={navigate} className="button button-secondary">{option.cta}</LinkButton>}<small>{option.meta}</small></article>)}</div>
+    <div className="choice-grid">{options.map((option) => <article className={`choice-card choice-${option.key}`} key={option.key}><span className="choice-kicker">{option.kicker}</span><h3>{option.title}</h3><p>{option.text}</p>{option.external ? <a className="button" href={consultationUrl(topic, language)} target="_blank" rel="noreferrer">{option.cta} <Icon name="arrow" size={16} /></a> : <LinkButton to="#contact-enquiry" navigate={navigate} className="button button-secondary">{option.cta}</LinkButton>}<small>{option.meta}</small></article>)}</div>
   </div></section>;
 }
