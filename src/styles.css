@@ -645,6 +645,8 @@ textarea.wizard-control { min-height:112px; padding-top:12px; resize:vertical; l
   .wizard-fields { padding-bottom:16px; }
   .wizard-error-summary { padding:16px; }
   .wizard-actions { position:static; box-shadow:none; }
+  .finder-layout { gap:20px; }
+  .finder-layout .section-heading { margin-bottom:0; }
   .finder-choice { min-height:64px; padding:16px; }
   .intent-finder .finder-result { grid-column:1; grid-row:auto; min-height:0; padding:20px 16px; }
   .intent-finder .finder-result-empty { display:none; }
