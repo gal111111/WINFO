@@ -3,7 +3,31 @@ import { ServiceFinder } from '../components/ServiceFinder';
 import { Icon, LinkButton, consultationUrl } from '../components/SiteShell';
 import { ConsultationPanel, FAQ, GoogleRatingSection, FinalCta, Reveal, SectionHeading, TestimonialSection } from '../components/Sections';
 
-const JOURNEY_IMAGES = { start: '/images/journey-start.jpg', grow: '/images/journey-grow.jpg' };
+function ServiceJourney({ image, title, summary, links, navigate }) {
+  return <Reveal as="article" className="journey">
+    <div className="journey-intro">
+      <div className="journey-body">
+        <h3>{title}</h3>
+        <p>{summary}</p>
+      </div>
+      <div className="journey-media">
+        <img src={image} alt="" loading="lazy" decoding="async" />
+      </div>
+    </div>
+    <ul className="journey-links">
+      {links.map(([label, to]) => <li key={to}>
+        <a className="journey-link" href={to} onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+          event.preventDefault();
+          navigate(to);
+        }}>
+          <span>{label}</span>
+          <span className="journey-arrow"><Icon name="arrow" size={16} /></span>
+        </a>
+      </li>)}
+    </ul>
+  </Reveal>;
+}
 
 export function HomePage({ navigate, language }) {
   const content = getContent(language);
@@ -21,7 +45,10 @@ export function HomePage({ navigate, language }) {
     ? [['Apply for the BUD Fund', '/bud-fund'], ['Audit, tax and company upkeep', '/services/compliance'], ['Cross-border and technology landing', '/services/cross-border']]
     : [[content.homeServices[1].title, '/bud-fund'], [content.homeServices[2].title, '/services/compliance'], [content.homeServices[3].title, '/services/cross-border']];
 
-  const TextLink = ({ to, children }) => <button type="button" className="journey-link" onClick={() => navigate(to)}>{children}<Icon name="arrow" size={15} /></button>;
+  const registrationLinks = [
+    [copy.journeyLocalLink, '/company-registration/hong-kong-resident'],
+    [copy.journeyMainlandLink, '/company-registration/mainland-resident'],
+  ];
 
   return <>
     <a className="skip-link" href="#main-content">{language === 'en' ? 'Skip to content' : localize('跳至主要內容')}</a>
@@ -37,35 +64,37 @@ export function HomePage({ navigate, language }) {
       </div>
     </section>
 
-    <section id="services" className="section"><div className="container">
-      <SectionHeading label={copy.coreServices} title={copy.servicesTitle} text={copy.servicesText} />
-      <div className="journeys">
-        <Reveal className="journey">
-          <div className="journey-media"><img src={JOURNEY_IMAGES.start} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = 'none'; }} /></div>
-          <div className="journey-body">
-            <span className="journey-index">01</span>
-            <h3>{copy.journeyStartTitle}</h3>
-            <p>{copy.journeyStartText}</p>
-            <div className="journey-links"><TextLink to="/company-registration/hong-kong-resident">{copy.journeyLocalLink}</TextLink><TextLink to="/company-registration/mainland-resident">{copy.journeyMainlandLink}</TextLink></div>
-          </div>
-        </Reveal>
-        <Reveal className="journey" delay={90}>
-          <div className="journey-media"><img src={JOURNEY_IMAGES.grow} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = 'none'; }} /></div>
-          <div className="journey-body">
-            <span className="journey-index">02</span>
-            <h3>{copy.journeyGrowTitle}</h3>
-            <p>{copy.journeyGrowText}</p>
-            <div className="journey-links">{growLinks.map(([label, to]) => <TextLink key={to} to={to}>{label}</TextLink>)}</div>
-          </div>
-        </Reveal>
+    <section id="services" className="section home-services">
+      <div className="container">
+        <SectionHeading label={copy.coreServices} title={copy.servicesTitle} text={copy.servicesText} />
+        <div className="journeys">
+          <ServiceJourney image="/images/journey-start.jpg" title={copy.journeyStartTitle}
+            summary={copy.journeyStartText} links={registrationLinks} navigate={navigate} />
+          <ServiceJourney image="/images/journey-grow.jpg" title={copy.journeyGrowTitle}
+            summary={copy.journeyGrowText} links={growLinks} navigate={navigate} />
+        </div>
       </div>
-    </div></section>
+    </section>
 
     <ServiceFinder language={language} navigate={navigate} />
 
     <section id="why-winfo" className="section why-section"><div className="container"><SectionHeading label={copy.valueLabel} title={copy.valueTitle} /><div className="value-list">{principles.map(([title, text], index) => <Reveal className="value-item" key={title} delay={index * 80}><b>0{index + 1}</b><div><h3>{title}</h3><p>{text}</p></div></Reveal>)}</div></div></section>
 
-    <section id="process" className="section process-section"><div className="container"><SectionHeading label={copy.collaboration} title={copy.processTitle} /><ol className="steps">{process.map(([number, title, text], index) => <Reveal as="li" key={number} delay={index * 80}><span>{number}</span><h3>{title}</h3><p>{text}</p></Reveal>)}</ol></div></section>
+    <section id="process" className="section process-section">
+      <div className="container">
+        <SectionHeading label={copy.collaboration} title={copy.processTitle} />
+        <ol className="steps" role="list">
+          {process.map(([number, title, text]) => (
+            <li key={number}>
+              <span aria-hidden="true">{number}</span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
+        <LinkButton to="/pricing" navigate={navigate} className="button-light process-pricing">{copy.pricingNav}</LinkButton>
+      </div>
+    </section>
 
     <TestimonialSection language={language} testimonials={extended.testimonials} />
     <GoogleRatingSection language={language} />
