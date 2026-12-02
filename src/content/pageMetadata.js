@@ -1,5 +1,5 @@
 export const pageMetadata = {
-  '/': ['WINFO 盈豐｜香港公司註冊、企業融資與 BUD 申請', 'WINFO 盈豐為香港及跨境企業提供公司註冊、公司秘書與合規、銀行融資申請準備及 BUD 專項基金申請支援。'],
+  '/': ['WINFO | Hong Kong Business Solutions', 'Company setup, BUD Fund applications and practical business support for Hong Kong and cross-border founders.'],
   '/company-registration/hong-kong-resident': ['Set up a Hong Kong company | WINFO', 'A clear company incorporation process for Hong Kong founders.'],
   '/company-registration/mainland-resident': ['Hong Kong company setup for mainland founders | WINFO', 'Cross-border incorporation preparation, company secretarial and banking readiness.'],
   '/start/company-registration': ['Start a Hong Kong company enquiry | WINFO', 'Share the general details WINFO needs to review your Hong Kong company registration enquiry.'],
