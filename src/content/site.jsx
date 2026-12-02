@@ -369,9 +369,9 @@ ui['zh-Hans'] = { ...toSimplified(traditionalUi), ...simplifiedUi };
 
 Object.assign(ui.en, {
   journeyStartTitle: 'Set up a Hong Kong company',
-  journeyStartText: 'From the company-name check and statutory documents to company secretarial and registered-address arrangements, organised around your profile.',
+  journeyStartText: 'Get help with name checks, incorporation documents, company secretarial services and a registered address.',
   journeyGrowTitle: 'Run and grow the business',
-  journeyGrowText: 'Compliance, funding and cross-border landing, arranged to match your stage — you do not have to do it all at once.',
+  journeyGrowText: 'Get support with annual compliance, funding applications and cross-border setup.',
   journeyLocalLink: 'Company setup for Hong Kong residents',
   journeyMainlandLink: 'Company setup for mainland founders',
   valueLabel: 'Service process | Professional standards',
@@ -384,9 +384,9 @@ Object.assign(ui.en, {
 });
 Object.assign(ui['zh-Hant'], {
   journeyStartTitle: '成立香港公司',
-  journeyStartText: '由名稱查冊、法定文件，到公司秘書和註冊地址，按你的身份把第一步整理好',
+  journeyStartText: '協助你查冊、準備註冊文件，並安排公司秘書及註冊地址。',
   journeyGrowTitle: '營運與拓展',
-  journeyGrowText: '合規、資助和跨境落地，按企業階段安排，不必一次做完',
+  journeyGrowText: '按企業需要提供年度合規、資助申請及跨境落地支援。',
   journeyLocalLink: '香港本地人士註冊公司',
   journeyMainlandLink: '內地人士註冊香港公司',
   valueLabel: '服務流程 ｜ 專業體系',
@@ -399,7 +399,7 @@ Object.assign(ui['zh-Hant'], {
 });
 Object.assign(ui['zh-Hans'], {
   journeyStartTitle: '成立香港公司',
-  journeyStartText: '从公司核名、法定文件，到公司秘书和注册地址，按你的身份把第一步理顺',
+  journeyStartText: '协助你查询公司名称、准备注册文件，并安排公司秘书及注册地址。',
   journeyGrowTitle: '运营与拓展',
   journeyGrowText: '合规、资助和跨境落地，按企业阶段安排，不必一次做完',
   journeyLocalLink: '香港本地人士注册公司',
