@@ -66,7 +66,9 @@ export function HomePage({ navigate, language }) {
 
     <section id="services" className="section home-services">
       <div className="container">
-        <SectionHeading label={copy.coreServices} title={copy.servicesTitle} text={copy.servicesText} />
+        <SectionHeading label={copy.coreServices}
+          title={language === 'en' ? 'What does your business need next?' : localize('下一步，你的企業需要甚麼？')}
+          text={copy.servicesText} />
         <div className="journeys">
           <ServiceJourney image="/images/journey-start.jpg" title={copy.journeyStartTitle}
             summary={copy.journeyStartText} links={registrationLinks} navigate={navigate} />

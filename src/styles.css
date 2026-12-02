@@ -213,6 +213,7 @@ body { -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
 .reveal.is-visible { opacity:1; transform:none; }
 
 /* Home service choices */
+.home-services .section-heading h2 { text-wrap:balance; }
 .journeys { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; }
 .journey { min-width:0; display:flex; flex-direction:column; border:1px solid var(--hairline); border-radius:var(--radius-lg); background:#fff; box-shadow:var(--shadow-sm); }
 .journey-intro { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); min-height:232px; }
