@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { formatPrice, getExtendedContent, getUi, googleRating, pricingData, trustBar } from '../content/site';
 import { Icon, LinkButton, consultationUrl } from './SiteShell';
 import { useEnquirySubmission } from '../lib/useEnquirySubmission';
@@ -20,7 +20,32 @@ export function Reveal({ children, className = '', delay = 0, as: Tag = 'div', .
 
 export function Breadcrumb({ current, navigate, language }) { const copy = getUi(language); return <div className="breadcrumb"><button type="button" onClick={() => navigate('/')}>{copy.home}</button><span>/</span><span>{current}</span></div>; }
 export function SectionHeading({ label, title, text, light = false }) { return <Reveal className={`section-heading ${light ? 'light' : ''}`}>{label && <span className="section-label">{label}</span>}<h2>{title}</h2>{text && <p>{text}</p>}</Reveal>; }
-export function FAQ({ items, title, language }) { const [open, setOpen] = useState(0); const copy = getUi(language); return <section className="section faq-band"><div className="container faq-layout"><SectionHeading label={copy.faq} title={title || copy.faqTitle} /><div className="faq-list">{items.map(([question, answer], index) => <article key={question} className={open === index ? 'faq-item open' : 'faq-item'}><button type="button" onClick={() => setOpen(open === index ? -1 : index)} aria-expanded={open === index}><span>{question}</span><Icon name="chevron" size={20} /></button><div className="faq-answer"><p>{answer}</p></div></article>)}</div></div></section>; }
+export function FAQ({ items, title, language }) {
+  const [open, setOpen] = useState(0);
+  const id = useId();
+  const copy = getUi(language);
+
+  return <section className="section faq-band">
+    <div className="container faq-layout">
+      <SectionHeading label={copy.faq} title={title || copy.faqTitle} />
+      <div className="faq-list">
+        {items.map(([question, answer], index) => {
+          const expanded = open === index;
+          const answerId = `${id}-answer-${index}`;
+          return <article key={question} className={expanded ? 'faq-item open' : 'faq-item'}>
+            <h3 className="faq-question">
+              <button type="button" onClick={() => setOpen((current) => current === index ? -1 : index)}
+                aria-expanded={expanded} aria-controls={answerId}>
+                <span>{question}</span><Icon name="chevron" size={20} />
+              </button>
+            </h3>
+            <div className="faq-answer" id={answerId} hidden={!expanded}><p>{answer}</p></div>
+          </article>;
+        })}
+      </div>
+    </div>
+  </section>;
+}
 export function FinalCta({ title, text, topic, language }) { const copy = getUi(language); return <section className="final-cta"><div className="container final-cta-inner"><div><h2>{title || copy.setUpTitle}</h2><p>{text || copy.setUpText}</p></div><a className="button button-light" href={consultationUrl(topic || copy.initialConsultation, language)} target="_blank" rel="noreferrer">{copy.whatsappEnquiry} <Icon name="arrow" size={16} /></a></div></section>; }
 export function ProcessList({ items, compact = false }) { return <ol className={`process-list ${compact ? 'compact' : ''}`}>{items.map(([number, title, text]) => <li key={number}><span>{number}</span><div><h3>{title}</h3><p>{text}</p></div><span className="process-status" aria-hidden="true" /></li>)}</ol>; }
 export function Checklist({ items, dark = false }) { return <ul className={`checklist ${dark ? 'dark' : ''}`}>{items.map((item) => <li key={item}><Icon name="check" size={18} /><span>{item}</span></li>)}</ul>; }

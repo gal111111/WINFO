@@ -31,6 +31,8 @@ export function Header({ navigate, language, setLanguage }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [condensed, setCondensed] = useState(false);
   const headerRef = useRef(null);
+  const desktopTrigger = useRef(null);
+  const mobileTrigger = useRef(null);
   const content = getContent(language);
   const copy = getUi(language);
   const go = (to) => { setOpen(false); setMobileOpen(false); navigate(to); };
@@ -43,16 +45,46 @@ export function Header({ navigate, language, setLanguage }) {
     return () => { window.removeEventListener('scroll', onScroll); if (frame) cancelAnimationFrame(frame); };
   }, []);
   useEffect(() => {
-    const onKey = (event) => { if (event.key === 'Escape') { setOpen(false); setMobileOpen(false); } };
-    const onClick = (event) => { if (!headerRef.current?.contains(event.target)) setOpen(false); };
-    window.addEventListener('keydown', onKey); document.addEventListener('pointerdown', onClick);
-    return () => { window.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onClick); };
-  }, []);
-  return <header className={`site-header${condensed ? ' is-scrolled' : ''}`} ref={headerRef} onMouseLeave={closeSoon}>
+    if (!open && !mobileOpen) return;
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      setMobileOpen(false);
+      (mobileOpen ? mobileTrigger : desktopTrigger).current?.focus();
+    };
+    const onPointerDown = (event) => {
+      if (headerRef.current?.contains(event.target)) return;
+      setOpen(false);
+      setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [open, mobileOpen]);
+
+  const closeWhenFocusLeaves = (event) => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+      setOpen(false);
+      setMobileOpen(false);
+    }
+  };
+
+  return <header className={`site-header${condensed ? ' is-scrolled' : ''}`} ref={headerRef} onMouseLeave={closeSoon} onBlur={closeWhenFocusLeaves}>
     <div className="nav-wrap">
       <button type="button" className="brand" onClick={() => go('/')} aria-label="WINFO home"><img src="/logo.png" alt="WINFO Business Solutions Ltd" /></button>
       <nav className="desktop-nav" aria-label="Primary navigation">
-        <button type="button" className={`nav-service ${open ? 'is-open' : ''}`} onMouseEnter={() => setOpen(true)} onFocus={() => setOpen(true)} onClick={() => setOpen(!open)} aria-expanded={open}>{copy.services} <Icon name="chevron" size={15} /></button>
+        <button type="button" className={`nav-service ${open ? 'is-open' : ''}`} ref={desktopTrigger} onMouseEnter={() => setOpen(true)}
+          onClick={() => setOpen((expanded) => !expanded)}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            setOpen(true);
+            requestAnimationFrame(() => headerRef.current?.querySelector('#desktop-services-menu button')?.focus());
+          }}
+          aria-controls={open ? 'desktop-services-menu' : undefined} aria-expanded={open}>{copy.services} <Icon name="chevron" size={15} /></button>
         <button type="button" onClick={() => go('/#process')}>{copy.ourApproach}</button>
         <button type="button" onClick={() => go('/pricing')}>{copy.pricingNav}</button>
         <button type="button" onClick={() => go('/cases')}>{copy.casesNav}</button>
@@ -61,18 +93,42 @@ export function Header({ navigate, language, setLanguage }) {
       </nav>
       <LanguageSwitch language={language} setLanguage={setLanguage} />
       <a className="button header-cta" href={consultationUrl(copy.initialConsultation, language)} target="_blank" rel="noreferrer">{copy.freeConsultation} <Icon name="arrowCircle" size={18} /></a>
-      <button type="button" className="menu-toggle" onClick={() => setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? copy.closeMenu : copy.menu} aria-expanded={mobileOpen}><Icon name={mobileOpen ? 'close' : 'menu'} /></button>
+      <button type="button" className="menu-toggle" ref={mobileTrigger} onClick={() => setMobileOpen((expanded) => !expanded)} aria-label={mobileOpen ? copy.closeMenu : copy.menu} aria-controls={mobileOpen ? 'mobile-navigation' : undefined} aria-expanded={mobileOpen}><Icon name={mobileOpen ? 'close' : 'menu'} /></button>
     </div>
-    {open && <MegaMenu groups={content.serviceGroups} go={go} />}
+    {open && <MegaMenu groups={content.serviceGroups} label={copy.services} go={go} />}
     {mobileOpen && <MobileMenu groups={content.serviceGroups} copy={copy} language={language} setLanguage={setLanguage} go={go} />}
   </header>;
 }
 
-function MegaMenu({ groups, go }) { return <div className="mega-menu" role="dialog" aria-label="Services menu"><div className="mega-grid">{groups.map((group) => <div key={group.title} className="mega-group"><p>{group.title}</p>{group.items.map((item) => <button type="button" onClick={() => go(item.to)} key={item.title}><strong>{item.title}</strong><span>{item.description}</span><Icon name="arrow" size={15} /></button>)}</div>)}</div></div>; }
+function MegaMenu({ groups, label, go }) { return <div id="desktop-services-menu" className="mega-menu" role="navigation" aria-label={label}><div className="mega-grid">{groups.map((group) => <div key={group.title} className="mega-group"><p>{group.title}</p>{group.items.map((item) => <button type="button" onClick={() => go(item.to)} key={item.title}><strong>{item.title}</strong><span>{item.description}</span><Icon name="arrow" size={15} /></button>)}</div>)}</div></div>; }
 
 function MobileMenu({ groups, copy, language, setLanguage, go }) {
-  const [serviceOpen, setServiceOpen] = useState(true);
-  return <div className="mobile-menu"><div className="mobile-menu-head"><LanguageSwitch language={language} setLanguage={setLanguage} /></div><button type="button" className="mobile-services" onClick={() => setServiceOpen(!serviceOpen)} aria-expanded={serviceOpen}>{copy.services} <Icon name="chevron" size={16} /></button>{serviceOpen && groups.map((group) => <div key={group.title} className="mobile-group"><span>{group.title}</span>{group.items.map((item) => <button type="button" onClick={() => go(item.to)} key={item.title}>{item.title}<Icon name="arrow" size={15} /></button>)}</div>)}<button type="button" onClick={() => go('/#process')}>{copy.ourApproach}</button><button type="button" onClick={() => go('/pricing')}>{copy.pricingNav}</button><button type="button" onClick={() => go('/cases')}>{copy.casesNav}</button><button type="button" onClick={() => go('/about')}>{copy.aboutNav}</button><button type="button" onClick={() => go('/contact')}>{copy.contactNav}</button><a className="button" href={consultationUrl(copy.initialConsultation, language)} target="_blank" rel="noreferrer">{copy.freeConsultation} <Icon name="arrowCircle" size={18} /></a></div>;
+  const [serviceOpen, setServiceOpen] = useState(false);
+  return <nav id="mobile-navigation" className="mobile-menu" aria-label={copy.menu}>
+    <div className="mobile-menu-head"><LanguageSwitch language={language} setLanguage={setLanguage} /></div>
+    <button type="button" className="mobile-services" onClick={() => setServiceOpen((expanded) => !expanded)}
+      aria-controls={serviceOpen ? 'mobile-service-groups' : undefined} aria-expanded={serviceOpen}>
+      {copy.services}<Icon name="chevron" size={16} />
+    </button>
+    {serviceOpen && <div id="mobile-service-groups">{groups.map((group) =>
+      <div key={group.title} className="mobile-group">
+        <span>{group.title}</span>
+        {group.items.map((item) => <button type="button" onClick={() => go(item.to)} key={item.title}>
+          {item.title}<Icon name="arrow" size={15} />
+        </button>)}
+      </div>
+    )}</div>}
+    {[
+      [copy.ourApproach, '/#process'],
+      [copy.pricingNav, '/pricing'],
+      [copy.casesNav, '/cases'],
+      [copy.aboutNav, '/about'],
+      [copy.contactNav, '/contact'],
+    ].map(([label, path]) => (
+      <button type="button" key={path} onClick={() => go(path)}>{label}<Icon name="arrow" size={15} /></button>
+    ))}
+    <a className="button" href={consultationUrl(copy.initialConsultation, language)} target="_blank" rel="noreferrer">{copy.freeConsultation} <Icon name="arrowCircle" size={18} /></a>
+  </nav>;
 }
 
 export function Footer({ navigate, language, openCookieSettings }) {
