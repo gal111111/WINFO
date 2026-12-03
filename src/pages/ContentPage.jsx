@@ -108,7 +108,7 @@ function PlanComparison({ plans, language }) {
     ...labels.slice(3).map((label, index) => [label, ...plans.map(plan => zh(language, plan.items[index]))]),
   ];
 
-  return <details className="plan-comparison">
+  return <details className="plan-comparison" open>
     <summary>{labels[0]} <Icon name="chevron" size={18} /></summary>
     <table aria-label={labels[0]}>
       <thead>
