@@ -2,6 +2,7 @@ import { Fragment, useId, useState } from 'react';
 import { toSimplified } from '../content/site';
 import { serviceFinderCopy } from '../content/serviceFinder';
 import { Icon } from './SiteShell';
+import { SiteLink } from './SiteLink';
 import { Reveal, SectionHeading } from './Sections';
 
 export function ServiceFinder({ language, navigate }) {
@@ -10,11 +11,6 @@ export function ServiceFinder({ language, navigate }) {
   const [selected, setSelected] = useState(null);
   const resultId = useId();
   const current = copy.options.find(option => option.id === selected);
-  const followLink = (event, to) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    event.preventDefault();
-    navigate(to);
-  };
   const result = (
     <div id={resultId} className={`finder-result${current ? '' : ' finder-result-empty'}`}>
       <h3>{current?.title || copy.emptyTitle}</h3>
@@ -22,10 +18,9 @@ export function ServiceFinder({ language, navigate }) {
       {current && (
         <div className="finder-links">
           {current.links.map(link => (
-            <a className="button button-light" key={link.to} href={link.to}
-              onClick={event => followLink(event, link.to)}>
+            <SiteLink className="button button-light" key={link.to} to={link.to} navigate={navigate}>
               {link.label}<Icon name="arrow" size={16} />
-            </a>
+            </SiteLink>
           ))}
         </div>
       )}

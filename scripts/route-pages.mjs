@@ -8,7 +8,8 @@ function escapeHtml(value) {
 
 export function routeDocument(template, path, [title, description]) {
   const url = canonicalUrl(path);
-  return template
+  const document = path === '/' ? template : template.replace(/^[ \t]*<link\b[^>]*\bdata-home-image(?=[\s>])[^>]*>\r?\n?/gm, '');
+  return document
     .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*("\s*\/?>)/, (_, before, after) => `${before}${escapeHtml(description)}${after}`)
     .replace(/(<link rel="canonical" href=")[^"]*("\s*\/?>)/, (_, before, after) => `${before}${url}${after}`)

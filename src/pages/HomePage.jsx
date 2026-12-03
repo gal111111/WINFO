@@ -1,5 +1,6 @@
 import { getContent, getExtendedContent, getUi, toSimplified } from '../content/site';
 import { ServiceFinder } from '../components/ServiceFinder';
+import { SiteLink } from '../components/SiteLink';
 import { Icon, LinkButton, consultationUrl } from '../components/SiteShell';
 import { ConsultationPanel, FAQ, GoogleRatingSection, FinalCta, Reveal, SectionHeading, TestimonialSection } from '../components/Sections';
 
@@ -11,19 +12,18 @@ function ServiceJourney({ image, title, summary, links, navigate }) {
         <p>{summary}</p>
       </div>
       <div className="journey-media">
-        <img src={image} alt="" loading="lazy" decoding="async" />
+        <picture>
+          <source type="image/webp" srcSet={image.replace('.jpg', '.webp')} />
+          <img src={image} alt="" loading="lazy" decoding="async" />
+        </picture>
       </div>
     </div>
     <ul className="journey-links">
       {links.map(([label, to]) => <li key={to}>
-        <a className="journey-link" href={to} onClick={(event) => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-          event.preventDefault();
-          navigate(to);
-        }}>
+        <SiteLink className="journey-link" to={to} navigate={navigate}>
           <span>{label}</span>
           <span className="journey-arrow"><Icon name="arrow" size={16} /></span>
-        </a>
+        </SiteLink>
       </li>)}
     </ul>
   </Reveal>;
@@ -53,7 +53,11 @@ export function HomePage({ navigate, language }) {
   return <>
     <a className="skip-link" href="#main-content">{language === 'en' ? 'Skip to content' : localize('跳至主要內容')}</a>
     <section className="home-hero">
-      <div className="hero-image" role="img" aria-label="Hong Kong business skyline" />
+      <picture className="hero-image">
+        <source type="image/webp" media="(max-width: 600px)" srcSet="/images/home-skyline-mobile.webp" />
+        <source type="image/webp" srcSet="/images/home-skyline.webp" />
+        <img src="/Main_banner.jpg" alt="" width="1920" height="1280" fetchPriority="high" />
+      </picture>
       <div className="hero-overlay" />
       <div className="container hero-content">
         <p className="hero-kicker">{copy.heroKicker}</p>

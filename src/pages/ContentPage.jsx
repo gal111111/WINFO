@@ -89,12 +89,38 @@ function PricingPage({ navigate, language, page, copy }) {
     <section className="section pricing-plans"><div className="container">
       <SectionHeading label={page.label} title={isEnglish ? 'A clear plan, a clear price' : zh(language, '方案清楚\n收費清晰明確')} text={copy.priceDetails} />
       <div className="plan-grid">{plans.map((plan) => <article className="plan-card" key={plan.to}><span>{plan.label}</span><strong><small>HKD </small>{plan.price.toLocaleString('en-HK')}</strong><p>{plan.description}</p><Checklist dark items={plan.items} /><LinkButton to={plan.to} navigate={navigate} className="button">{copy.priceEnquiry}</LinkButton></article>)}</div>
+      <PlanComparison plans={plans} language={language} />
       <article className="address-addon-card"><div><span className="section-label">{copy.registeredAddressKicker}</span><h2>{copy.registeredAddressTitle}</h2><p>{copy.registeredAddressText}</p><div className="address-options"><span>{copy.registeredAddressItemOne}</span><span>{copy.registeredAddressItemTwo}</span></div></div><div><strong>{formatPrice(pricingData.registeredAddress)}</strong><p>{copy.registeredAddressNote}</p><LinkButton to="/company-registration/hong-kong-resident#registered-address" navigate={navigate} className="button button-secondary">{copy.registeredAddressCta}</LinkButton></div></article>
     </div></section>
     <section className="section other-services-section"><div className="container"><SectionHeading label={isEnglish ? 'Other business services' : zh(language, '其他企業服務')} title={isEnglish ? 'Support beyond company setup.' : zh(language, '公司成立之外\n我們也可以繼續支援')} text={isEnglish ? 'These services are scoped and quoted separately, so there is no confusion with the company setup plans above.' : zh(language, '以下服務會按實際範圍另行報價，不會與上述公司註冊方案混為一談')} /><div className="content-card-grid other-services-grid">{otherServices.map(([title, text, to]) => <article key={to}><span>{isEnglish ? 'By scope' : '按項目範圍'}</span><h2>{title}</h2><p>{text}</p><LinkButton to={to} navigate={navigate} className="inline-link">{isEnglish ? 'Explore the service' : '了解服務詳情'}</LinkButton></article>)}</div></div></section>
     <ConsultationPanel language={language} navigate={navigate} topic={page.label} documentsTarget="/contact#contact-enquiry" documentsLabel={copy.enquiryCta} />
     <FinalCta language={language} topic={page.label} />
   </>;
+}
+
+function PlanComparison({ plans, language }) {
+  const english = language === 'en';
+  const labels = english
+    ? ['Compare the two founder plans', 'Plan details', 'Price', 'Preparation', 'Filing support', 'Follow-up']
+    : zh(language, ['比較兩款公司成立方案', '方案內容', '收費', '資料準備', '申辦支援', '後續跟進']);
+  const rows = [
+    [labels[2], ...plans.map(plan => formatPrice(plan.price))],
+    ...labels.slice(3).map((label, index) => [label, ...plans.map(plan => zh(language, plan.items[index]))]),
+  ];
+
+  return <details className="plan-comparison">
+    <summary>{labels[0]} <Icon name="chevron" size={18} /></summary>
+    <table aria-label={labels[0]}>
+      <thead>
+        <tr><th scope="col">{labels[1]}</th>{plans.map(plan => <th scope="col" key={plan.to}>{plan.label}</th>)}</tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, ...values]) => <tr key={label}>
+          <th scope="row">{label}</th>{values.map((value, index) => <td key={plans[index].to}>{value}</td>)}
+        </tr>)}
+      </tbody>
+    </table>
+  </details>;
 }
 
 function ContactActions({ language, navigate, topic }) {
