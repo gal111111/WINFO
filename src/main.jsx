@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { SiteShell } from './components/SiteShell';
 import { HomePage } from './pages/HomePage';
@@ -8,11 +8,21 @@ import { LegalPage } from './pages/LegalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ContentPage } from './pages/ContentPage';
 import { ScienceParkPage } from './pages/ScienceParkPage';
-import { CompanyRegistrationWizard } from './pages/CompanyRegistrationWizard';
 import { getUi, toSimplified } from './content/site';
 import { canonicalUrl, pageMetadata } from './content/pageMetadata';
 import { initialLanguage, savePreference } from './lib/preferences';
 import './styles.css';
+
+const CompanyRegistrationWizard = lazy(async () => {
+  const { CompanyRegistrationWizard } = await import('./pages/CompanyRegistrationWizard');
+  return { default: CompanyRegistrationWizard };
+});
+
+const loadingRegistration = {
+  en: 'Loading the company registration form…',
+  'zh-Hant': '正在載入公司註冊表格…',
+  'zh-Hans': '正在载入公司注册表格…',
+};
 
 const routes = {
   '/': { component: HomePage, key: 'home' },
@@ -83,7 +93,11 @@ function App() {
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', description);
   }, [path, copy]);
   const Page = route?.component || NotFoundPage;
-  if (route?.standalone) return <Page navigate={navigate} language={language} setLanguage={setLanguage} />;
+  if (route?.standalone) {
+    return <Suspense fallback={<main className="container section" role="status">{loadingRegistration[language]}</main>}>
+      <Page navigate={navigate} language={language} setLanguage={setLanguage} />
+    </Suspense>;
+  }
   return <SiteShell key={language} navigate={navigate} path={path} language={language} setLanguage={setLanguage}><main id="main-content" tabIndex="-1"><Page navigate={navigate} kind={route?.kind} language={language} setLanguage={setLanguage} search={search} /></main></SiteShell>;
 }
 

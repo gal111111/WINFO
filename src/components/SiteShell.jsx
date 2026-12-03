@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { contact, getContent, getUi, languages, toSimplified } from '../content/site';
 import { readPreference, savePreference } from '../lib/preferences';
+import { SiteLink } from './SiteLink';
 
 export function Icon({ name, size = 20 }) {
   const paths = {
@@ -19,114 +20,153 @@ export function consultationUrl(topic = 'initial consultation', language = 'en')
 
 export function LinkButton({ to, navigate, children, className = '', external = false }) {
   if (external) return <a className={`button ${className}`} href={to} target="_blank" rel="noreferrer">{children}<Icon name="arrow" size={16} /></a>;
-  return <button className={`button ${className}`} type="button" onClick={() => navigate(to)}>{children}<Icon name="arrow" size={16} /></button>;
+  return <SiteLink className={`button ${className}`} to={to} navigate={navigate}>{children}<Icon name="arrow" size={16} /></SiteLink>;
 }
 
 function LanguageSwitch({ language, setLanguage }) {
   return <div className="language-switch" aria-label="Language selector">{languages.map(({ code, label }) => <button type="button" className={language === code ? 'active' : ''} onClick={() => setLanguage(code)} key={code} aria-pressed={language === code}>{label}</button>)}</div>;
 }
 
-export function Header({ navigate, language, setLanguage }) {
-  const [open, setOpen] = useState(false);
+function primaryLinks(copy) {
+  return [
+    [copy.ourApproach, '/#process'],
+    [copy.pricingNav, '/pricing'],
+    [copy.casesNav, '/cases'],
+    [copy.aboutNav, '/about'],
+    [copy.contactNav, '/contact'],
+  ];
+}
+
+export function Header({ navigate, path, language, setLanguage }) {
+  const [menuMode, setMenuMode] = useState(null);
+  const open = Boolean(menuMode);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [condensed, setCondensed] = useState(false);
   const headerRef = useRef(null);
   const desktopTrigger = useRef(null);
+  const desktopMenu = useRef(null);
   const mobileTrigger = useRef(null);
-  const content = getContent(language);
+  const { serviceGroups } = getContent(language);
   const copy = getUi(language);
-  const go = (to) => { setOpen(false); setMobileOpen(false); navigate(to); };
-  const closeSoon = () => window.setTimeout(() => { if (!headerRef.current?.matches(':hover') && !headerRef.current?.matches(':focus-within')) setOpen(false); }, 120);
+  const currentService = serviceGroups.some(group => group.items.some(item => item.to === path));
+
+  const go = (to) => {
+    setMenuMode(null);
+    setMobileOpen(false);
+    navigate(to);
+  };
+
   useEffect(() => {
     let frame = 0;
     const update = () => { setCondensed(window.scrollY > 12); frame = 0; };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => { window.removeEventListener('scroll', onScroll); if (frame) cancelAnimationFrame(frame); };
   }, []);
+
   useEffect(() => {
     if (!open && !mobileOpen) return;
     const onKey = (event) => {
       if (event.key !== 'Escape') return;
-      setOpen(false);
+      setMenuMode(null);
       setMobileOpen(false);
       (mobileOpen ? mobileTrigger : desktopTrigger).current?.focus();
     };
     const onPointerDown = (event) => {
       if (headerRef.current?.contains(event.target)) return;
-      setOpen(false);
+      setMenuMode(null);
       setMobileOpen(false);
     };
+    const breakpoint = window.matchMedia('(max-width: 1080px)');
+    const closeMenus = () => { setMenuMode(null); setMobileOpen(false); };
     window.addEventListener('keydown', onKey);
+    window.addEventListener('popstate', closeMenus);
     document.addEventListener('pointerdown', onPointerDown);
+    breakpoint.addEventListener('change', closeMenus);
     return () => {
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('popstate', closeMenus);
       document.removeEventListener('pointerdown', onPointerDown);
+      breakpoint.removeEventListener('change', closeMenus);
     };
   }, [open, mobileOpen]);
 
   const closeWhenFocusLeaves = (event) => {
     if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
-      setOpen(false);
+      setMenuMode(null);
       setMobileOpen(false);
     }
   };
 
-  return <header className={`site-header${condensed ? ' is-scrolled' : ''}`} ref={headerRef} onMouseLeave={closeSoon} onBlur={closeWhenFocusLeaves}>
+  const closeHoveredMenu = () => {
+    if (!desktopMenu.current?.contains(document.activeElement)) setMenuMode(null);
+  };
+
+  return <header className={`site-header${condensed ? ' is-scrolled' : ''}`} ref={headerRef}
+    onPointerLeave={event => { if (event.pointerType === 'mouse') closeHoveredMenu(); }} onBlur={closeWhenFocusLeaves}>
     <div className="nav-wrap">
-      <button type="button" className="brand" onClick={() => go('/')} aria-label="WINFO home"><img src="/logo.png" alt="WINFO Business Solutions Ltd" /></button>
+      <SiteLink className="brand" to="/" navigate={go} aria-label="WINFO home">
+        <img src="/logo.png" alt="WINFO Business Solutions Ltd" />
+      </SiteLink>
       <nav className="desktop-nav" aria-label="Primary navigation">
-        <button type="button" className={`nav-service ${open ? 'is-open' : ''}`} ref={desktopTrigger} onMouseEnter={() => setOpen(true)}
-          onClick={() => setOpen((expanded) => !expanded)}
+        <button type="button" className={`nav-service${open ? ' is-open' : ''}${currentService ? ' is-current' : ''}`}
+          ref={desktopTrigger} onPointerEnter={event => { if (event.pointerType === 'mouse') setMenuMode(mode => mode || 'hover'); }}
+          onClick={() => setMenuMode(mode => mode === 'click' ? null : 'click')}
           onKeyDown={(event) => {
             if (event.key !== 'ArrowDown') return;
             event.preventDefault();
-            setOpen(true);
-            requestAnimationFrame(() => headerRef.current?.querySelector('#desktop-services-menu button')?.focus());
+            setMenuMode('click');
+            requestAnimationFrame(() => desktopMenu.current?.querySelector('a')?.focus());
           }}
-          aria-controls={open ? 'desktop-services-menu' : undefined} aria-expanded={open}>{copy.services} <Icon name="chevron" size={15} /></button>
-        <button type="button" onClick={() => go('/#process')}>{copy.ourApproach}</button>
-        <button type="button" onClick={() => go('/pricing')}>{copy.pricingNav}</button>
-        <button type="button" onClick={() => go('/cases')}>{copy.casesNav}</button>
-        <button type="button" onClick={() => go('/about')}>{copy.aboutNav}</button>
-        <button type="button" onClick={() => go('/contact')}>{copy.contactNav}</button>
+          aria-controls={open ? 'desktop-services-menu' : undefined} aria-expanded={open}>
+          {copy.services} <Icon name="chevron" size={15} />
+        </button>
+        {open && <MegaMenu menuRef={desktopMenu} groups={serviceGroups} go={go} />}
+        {primaryLinks(copy).map(([label, to]) => <SiteLink key={to} to={to} navigate={go}
+          aria-current={path === to ? 'page' : undefined} onPointerEnter={closeHoveredMenu}>{label}</SiteLink>)}
       </nav>
       <LanguageSwitch language={language} setLanguage={setLanguage} />
       <a className="button header-cta" href={consultationUrl(copy.initialConsultation, language)} target="_blank" rel="noreferrer">{copy.freeConsultation} <Icon name="arrowCircle" size={18} /></a>
-      <button type="button" className="menu-toggle" ref={mobileTrigger} onClick={() => setMobileOpen((expanded) => !expanded)} aria-label={mobileOpen ? copy.closeMenu : copy.menu} aria-controls={mobileOpen ? 'mobile-navigation' : undefined} aria-expanded={mobileOpen}><Icon name={mobileOpen ? 'close' : 'menu'} /></button>
+      <button type="button" className="menu-toggle" ref={mobileTrigger} onClick={() => setMobileOpen(expanded => !expanded)} aria-label={mobileOpen ? copy.closeMenu : copy.menu} aria-controls={mobileOpen ? 'mobile-navigation' : undefined} aria-expanded={mobileOpen}><Icon name={mobileOpen ? 'close' : 'menu'} /></button>
     </div>
-    {open && <MegaMenu groups={content.serviceGroups} label={copy.services} go={go} />}
-    {mobileOpen && <MobileMenu groups={content.serviceGroups} copy={copy} language={language} setLanguage={setLanguage} go={go} />}
+    {mobileOpen && <MobileMenu groups={serviceGroups} copy={copy} path={path} language={language} setLanguage={setLanguage} go={go} />}
   </header>;
 }
 
-function MegaMenu({ groups, label, go }) { return <div id="desktop-services-menu" className="mega-menu" role="navigation" aria-label={label}><div className="mega-grid">{groups.map((group) => <div key={group.title} className="mega-group"><p>{group.title}</p>{group.items.map((item) => <button type="button" onClick={() => go(item.to)} key={item.title}><strong>{item.title}</strong><span>{item.description}</span><Icon name="arrow" size={15} /></button>)}</div>)}</div></div>; }
+function MegaMenu({ menuRef, groups, go }) {
+  return <div id="desktop-services-menu" className="mega-menu" ref={menuRef}>
+    <div className="mega-grid">
+      {groups.map(group => <div key={group.title} className="mega-group">
+        <p>{group.title}</p>
+        {group.items.map(item => <SiteLink to={item.to} navigate={go} key={item.title}>
+          <strong>{item.title}</strong>
+          <span>{item.description}</span>
+          <Icon name="arrow" size={16} />
+        </SiteLink>)}
+      </div>)}
+    </div>
+  </div>;
+}
 
-function MobileMenu({ groups, copy, language, setLanguage, go }) {
-  const [serviceOpen, setServiceOpen] = useState(false);
+function MobileMenu({ groups, copy, path, language, setLanguage, go }) {
+  const [serviceOpen, setServiceOpen] = useState(() => groups.some(group => group.items.some(item => item.to === path)));
   return <nav id="mobile-navigation" className="mobile-menu" aria-label={copy.menu}>
     <div className="mobile-menu-head"><LanguageSwitch language={language} setLanguage={setLanguage} /></div>
-    <button type="button" className="mobile-services" onClick={() => setServiceOpen((expanded) => !expanded)}
+    <button type="button" className="mobile-services" onClick={() => setServiceOpen(expanded => !expanded)}
       aria-controls={serviceOpen ? 'mobile-service-groups' : undefined} aria-expanded={serviceOpen}>
       {copy.services}<Icon name="chevron" size={16} />
     </button>
-    {serviceOpen && <div id="mobile-service-groups">{groups.map((group) =>
+    {serviceOpen && <div id="mobile-service-groups">{groups.map(group =>
       <div key={group.title} className="mobile-group">
         <span>{group.title}</span>
-        {group.items.map((item) => <button type="button" onClick={() => go(item.to)} key={item.title}>
+        {group.items.map(item => <SiteLink to={item.to} navigate={go} key={item.title}>
           {item.title}<Icon name="arrow" size={15} />
-        </button>)}
+        </SiteLink>)}
       </div>
     )}</div>}
-    {[
-      [copy.ourApproach, '/#process'],
-      [copy.pricingNav, '/pricing'],
-      [copy.casesNav, '/cases'],
-      [copy.aboutNav, '/about'],
-      [copy.contactNav, '/contact'],
-    ].map(([label, path]) => (
-      <button type="button" key={path} onClick={() => go(path)}>{label}<Icon name="arrow" size={15} /></button>
-    ))}
+    {primaryLinks(copy).map(([label, to]) => <SiteLink className="mobile-nav-link" key={to} to={to} navigate={go}
+      aria-current={path === to ? 'page' : undefined}>{label}<Icon name="arrow" size={15} /></SiteLink>)}
     <a className="button" href={consultationUrl(copy.initialConsultation, language)} target="_blank" rel="noreferrer">{copy.freeConsultation} <Icon name="arrowCircle" size={18} /></a>
   </nav>;
 }
@@ -134,7 +174,7 @@ function MobileMenu({ groups, copy, language, setLanguage, go }) {
 export function Footer({ navigate, language, openCookieSettings }) {
   const copy = getUi(language);
   const localize = (value) => language === 'zh-Hans' ? toSimplified(value) : value;
-  return <footer className="site-footer"><div className="footer-main"><div><img src="/logo.png" alt="WINFO Business Solutions Ltd" className="footer-logo" /><p>{copy.footerLine}</p></div><div><h2>{copy.core}</h2><button type="button" onClick={() => navigate('/company-registration/hong-kong-resident')}>{language === 'en' ? 'Hong Kong company setup' : localize('香港公司註冊')}</button><button type="button" onClick={() => navigate('/company-registration/mainland-resident')}>{language === 'en' ? 'Mainland founder setup' : localize('內地人士註冊香港公司')}</button><button type="button" onClick={() => navigate('/bud-fund')}>{language === 'en' ? 'Government BUD Fund support' : localize('政府BUD Fund資助')}</button><button type="button" onClick={() => navigate('/services/science-park')}>{language === 'en' ? 'Science Park funding' : localize('科學園資助及進駐')}</button><button type="button" onClick={() => navigate('/services/compliance')}>{language === 'en' ? 'Compliance support' : localize('合規與營運')}</button></div><div><h2>{copy.contactDetails}</h2><a href={`tel:${contact.phone.replace(/\s/g, '')}`}>{contact.phone}</a><a href={`mailto:${contact.email}`}>{contact.email}</a><address>{language === 'zh-Hans' ? localize(contact.address) : contact.address}</address><button type="button" onClick={() => navigate('/pricing')}>{copy.pricingNav}</button><button type="button" onClick={() => navigate('/cases')}>{copy.casesNav}</button><button type="button" onClick={() => navigate('/about')}>{copy.aboutNav}</button><button type="button" onClick={() => navigate('/contact')}>{copy.contactNav}</button></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} WINFO Business Solutions Ltd. {copy.rights}</span><div><button type="button" onClick={() => navigate('/privacy-policy')}>{copy.privacyTitle}</button><button type="button" onClick={() => navigate('/terms-of-use')}>{copy.termsTitle}</button><button type="button" onClick={openCookieSettings}>{copy.cookieSettings}</button></div></div></footer>;
+  return <footer className="site-footer"><div className="footer-main"><div><img src="/logo.png" alt="WINFO Business Solutions Ltd" className="footer-logo" /><p>{copy.footerLine}</p></div><div><h2>{copy.core}</h2><SiteLink to="/company-registration/hong-kong-resident" navigate={navigate}>{language === 'en' ? 'Hong Kong company setup' : localize('香港公司註冊')}</SiteLink><SiteLink to="/company-registration/mainland-resident" navigate={navigate}>{language === 'en' ? 'Mainland founder setup' : localize('內地人士註冊香港公司')}</SiteLink><SiteLink to="/bud-fund" navigate={navigate}>{language === 'en' ? 'Government BUD Fund support' : localize('政府BUD Fund資助')}</SiteLink><SiteLink to="/services/science-park" navigate={navigate}>{language === 'en' ? 'Science Park funding' : localize('科學園資助及進駐')}</SiteLink><SiteLink to="/services/compliance" navigate={navigate}>{language === 'en' ? 'Compliance support' : localize('合規與營運')}</SiteLink></div><div><h2>{copy.contactDetails}</h2><a href={`tel:${contact.phone.replace(/\s/g, '')}`}>{contact.phone}</a><a href={`mailto:${contact.email}`}>{contact.email}</a><address>{language === 'zh-Hans' ? localize(contact.address) : contact.address}</address><SiteLink to="/pricing" navigate={navigate}>{copy.pricingNav}</SiteLink><SiteLink to="/cases" navigate={navigate}>{copy.casesNav}</SiteLink><SiteLink to="/about" navigate={navigate}>{copy.aboutNav}</SiteLink><SiteLink to="/contact" navigate={navigate}>{copy.contactNav}</SiteLink></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} WINFO Business Solutions Ltd. {copy.rights}</span><div><SiteLink to="/privacy-policy" navigate={navigate}>{copy.privacyTitle}</SiteLink><SiteLink to="/terms-of-use" navigate={navigate}>{copy.termsTitle}</SiteLink><button type="button" onClick={openCookieSettings}>{copy.cookieSettings}</button></div></div></footer>;
 }
 
 function CookieNotice({ language, visible, setVisible }) {
@@ -178,7 +218,7 @@ function StickyConsultBar({ navigate, language }) {
   const copy = getUi(language);
   return <div className="sticky-consult">
     <a className="button" href={consultationUrl(copy.initialConsultation, language)} target="_blank" rel="noreferrer"><Icon name="chat" size={15} />{copy.dockWhatsApp}</a>
-    <button type="button" className="button button-secondary" onClick={() => navigate('/contact#contact-enquiry')}>{copy.dockEnquiry}</button>
+    <SiteLink className="button button-secondary" to="/contact#contact-enquiry" navigate={navigate}>{copy.dockEnquiry}</SiteLink>
   </div>;
 }
 

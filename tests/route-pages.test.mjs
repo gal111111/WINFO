@@ -18,6 +18,7 @@ test('build emits entry documents for all published routes', () => {
       assert.ok(html.includes(`content="${description}"`), path);
       assert.ok(html.includes(`href="${canonicalUrl(path)}"`), path);
       assert.ok(html.includes('src="/src/main.jsx"'), path);
+      assert.equal((html.match(/data-home-image/g) || []).length, path === '/' ? 2 : 0, path);
     }
     assert.match(readFileSync(join(directory, '404.html'), 'utf8'), /name="robots" content="noindex"/);
   } finally { rmSync(directory, { recursive: true }); }
