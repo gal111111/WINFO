@@ -103,7 +103,7 @@ export function Header({ navigate, path, language, setLanguage }) {
     if (!desktopMenu.current?.contains(document.activeElement)) setMenuMode(null);
   };
 
-  return <header className={`site-header${condensed ? ' is-scrolled' : ''}`} ref={headerRef}
+  return <header className={`site-header${path === '/' ? ' is-home' : ''}${condensed ? ' is-scrolled' : ''}`} ref={headerRef}
     onPointerLeave={event => { if (event.pointerType === 'mouse') closeHoveredMenu(); }} onBlur={closeWhenFocusLeaves}>
     <div className="nav-wrap">
       <SiteLink className="brand" to="/" navigate={go} aria-label="WINFO home">
