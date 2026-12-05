@@ -21,6 +21,9 @@ test('build emits entry documents for all published routes', () => {
       assert.equal((html.match(/data-home-image/g) || []).length, path === '/' ? 2 : 0, path);
     }
     assert.match(readFileSync(join(directory, '404.html'), 'utf8'), /name="robots" content="noindex"/);
+    const sitemap = readFileSync(join(directory, 'sitemap.xml'), 'utf8');
+    const indexed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+    assert.deepEqual(indexed.sort(), Object.keys(pageMetadata).map(canonicalUrl).sort());
   } finally { rmSync(directory, { recursive: true }); }
 });
 

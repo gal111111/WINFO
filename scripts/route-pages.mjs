@@ -30,4 +30,12 @@ export function writeRoutePages(directory) {
   const notFound = routeDocument(template, '/404', ['Page not found | WINFO', 'Find WINFO services or return to the homepage.'])
     .replace('</head>', '<meta name="robots" content="noindex" />\n</head>');
   writeFileSync(join(directory, '404.html'), notFound);
+  const urls = Object.keys(pageMetadata).map(path => `  <url><loc>${escapeHtml(canonicalUrl(path))}</loc></url>`);
+  writeFileSync(join(directory, 'sitemap.xml'), [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls,
+    '</urlset>',
+    '',
+  ].join('\n'));
 }
