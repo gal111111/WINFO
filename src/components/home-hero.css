@@ -1,0 +1,181 @@
+/* Keep the harbour open, with one shared glass surface for the four tasks. */
+.home-hero {
+  --hero-height: clamp(560px, 82svh, 820px);
+  --champagne: #f5d798;
+  flex-direction: column;
+  padding-bottom: clamp(28px, 5svh, 62px);
+  isolation: isolate;
+}
+.home-hero .hero-overlay {
+  background:
+    linear-gradient(0deg, rgb(6 22 43 / .84), transparent 43%),
+    linear-gradient(95deg, #081b35 1%, rgb(8 27 53 / .84) 29%, rgb(10 35 63 / .25) 68%, rgb(12 34 56 / .03));
+}
+.home-hero .hero-content {
+  margin-block: auto;
+  padding-block: clamp(46px, 8svh, 96px);
+}
+.home-hero .hero-kicker {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  gap: 14px;
+  color: var(--champagne);
+}
+.home-hero .hero-kicker::before {
+  content: '';
+  width: 42px;
+  height: 1px;
+  background: currentColor;
+}
+.home-hero h1 {
+  max-width: none;
+  margin: 22px 0;
+  line-height: 1.12;
+}
+.home-hero h1 span {
+  display: block;
+  color: var(--champagne);
+}
+.home-hero .hero-lead {
+  max-width: 30em;
+  margin: 0 0 30px;
+  color: #f1f5fa;
+  font-size: clamp(16px, 1.25vw, 19px);
+  text-wrap: pretty;
+}
+.home-hero .hero-actions {
+  align-items: center;
+  gap: 14px 30px;
+  flex-direction: row;
+}
+.home-hero .hero-consult {
+  width: auto;
+  background: var(--champagne);
+  color: #0a2340;
+  border-color: transparent;
+  font-size: 15px;
+}
+.home-hero .hero-consult:hover {
+  background: #ffe7b6;
+  box-shadow: 0 8px 26px rgb(8 17 35 / .25);
+}
+.hero-explore {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.hero-explore .icon { transform: rotate(90deg); }
+.hero-explore:hover { color: var(--champagne); }
+.home-hero a:focus-visible { outline-color: var(--champagne); }
+.home-tools {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #112d4d;
+  border-radius: 16px;
+  border: 1px solid rgb(225 241 255 / .29);
+  box-shadow: inset 0 1px rgb(255 255 255 / .09), 0 14px 36px rgb(2 13 31 / .2);
+  overflow: hidden;
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  @media (prefers-reduced-transparency: no-preference) {
+    .home-tools {
+      background: linear-gradient(112deg, rgb(146 181 212 / .23), rgb(81 127 167 / .18));
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
+    }
+  }
+}
+.home-tools a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.2vw, 18px);
+  padding: 26px clamp(16px, 1.9vw, 30px);
+  transition: background .2s;
+}
+.home-tools a:focus-visible { outline-offset: -4px; }
+.home-tools a + a::before {
+  content: '';
+  position: absolute;
+  inset: 24% auto 24% 0;
+  width: 1px;
+  background: rgb(221 237 255 / .25);
+}
+.home-tools svg:first-child { color: var(--champagne); flex: none; }
+.home-tools strong, .home-tools small { display: block; line-height: 1.4; }
+.home-tools strong { font-size: clamp(16px, 1.25vw, 19px); }
+.home-tools small { margin-top: 5px; color: #d2e1f0; font-size: 13px; }
+.home-tools .icon { margin-left: auto; transform: rotate(-45deg); }
+.home-tools a:is(:hover, :focus-visible) { background: rgb(222 237 255 / .13); }
+@media (prefers-reduced-motion: no-preference) {
+  .home-tools .icon { transition: transform .25s var(--ease); }
+  .home-tools a:is(:hover, :focus-visible) .icon { transform: translate(3px, -3px) rotate(-45deg); }
+}
+#services, #bud-documents { scroll-margin-top: var(--header-height); }
+@media (max-width: 1000px) {
+  .home-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-tools a { padding-block: 18px; }
+  .home-tools a:nth-child(3)::before { display: none; }
+  .home-tools a:nth-child(n+3) { border-top: 1px solid rgb(221 237 255 / .22); }
+  .home-hero .hero-overlay {
+    background: linear-gradient(90deg, rgb(6 23 47 / .9), rgb(8 31 55 / .42)),
+      linear-gradient(0deg, #0a2443, transparent 75%);
+  }
+}
+@media (max-width: 600px) {
+  .home-hero { --hero-height: 78svh; padding-bottom: 24px; }
+  .home-hero .hero-content { padding-block: 44px 52px; }
+  .home-hero .hero-kicker { font-size: 11px; gap: 10px; letter-spacing: .09em; }
+  .home-hero .hero-kicker::before { width: 24px; }
+  .home-hero h1 { font-size: clamp(39px, 11.8vw, 57px); margin: 19px 0; }
+  :lang(en) .home-hero h1 { font-size: clamp(28px, 9.5vw, 50px); }
+  .home-hero .hero-lead { font-size: 15px; margin-bottom: 20px; }
+  .home-hero .hero-actions { column-gap: 20px; }
+  .home-hero .hero-consult { padding: 0 16px; min-height: 46px; gap: 7px; }
+  .home-hero .hero-consult, .hero-explore { font-size: 14px; }
+  .home-tools a { display: grid; grid-template-columns: 1fr auto; gap: 9px; padding: 15px; }
+  .home-tools svg:first-child { width: 25px; height: 25px; }
+  .home-tools span { grid-column: 1 / -1; grid-row: 2; }
+  .home-tools .icon { align-self: center; width: 16px; }
+  .home-tools strong { font-size: 15px; }
+  .home-tools small { margin-top: 2px; font-size: 12px; }
+  .home-tools a + a::before { inset-block: 0; }
+}
+@media (max-width: 380px) {
+  .home-tools a { padding: 12px 10px; }
+  .home-hero .hero-actions { gap: 6px 13px; }
+}
+@media (forced-colors: active) {
+  .home-tools a { border: 1px solid LinkText; }
+}
+
+/* First visit only. A deliberate request from the footer still opens settings in place. */
+main > .cookie-notice {
+  position: static;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 30px;
+  align-items: center;
+  width: 100%;
+  padding: 16px max(20px, (100% - var(--max)) / 2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+main > .cookie-notice p { margin: 0; font-size: 13px; }
+main > .cookie-notice div { grid-area: 1 / 2 / 3 / 3; }
+@media (max-width: 900px) {
+  main > .cookie-notice { display: flex; flex-direction: column; align-items: start; gap: 8px; }
+}
+@media (max-width: 600px) {
+  .home-hero .hero-consult { flex: none; }
+  :lang(en) .home-hero .hero-actions { column-gap: 14px; }
+  :lang(en) .home-hero .hero-consult { padding-inline: 12px; font-size: 13px; }
+  :lang(en) .hero-explore { gap: 4px; font-size: 13px; }
+}

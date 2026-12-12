@@ -12,6 +12,9 @@ import { getUi, toSimplified } from './content/site';
 import { canonicalUrl, pageMetadata } from './content/pageMetadata';
 import { initialLanguage, savePreference } from './lib/preferences';
 import './styles.css';
+import './components/service-surfaces.css';
+import './components/home-hero.css';
+import './components/advisory.css';
 
 const CompanyRegistrationWizard = lazy(async () => {
   const { CompanyRegistrationWizard } = await import('./pages/CompanyRegistrationWizard');
@@ -41,6 +44,17 @@ const routes = {
   '/terms-of-use': { component: LegalPage, kind: 'terms', key: 'terms' },
 };
 
+function scrollToAnchor(anchor) {
+  const target = document.getElementById(anchor);
+  if (!target) return;
+  const details = target.closest('details');
+  if (details) details.open = true;
+  target.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    block: 'start',
+  });
+}
+
 function useRoute() {
   const getLocation = () => ({
     path: window.location.pathname.replace(/\/$/, '') || '/',
@@ -50,18 +64,19 @@ function useRoute() {
   useEffect(() => { const onPopState = () => setLocation(getLocation()); window.addEventListener('popstate', onPopState); return () => window.removeEventListener('popstate', onPopState); }, []);
   const navigate = (to, { replace = false } = {}) => {
     const [nextPath = '', anchor] = to.split('#');
-    if (!nextPath && anchor) { document.querySelector(`#${anchor}`)?.scrollIntoView({ behavior: 'smooth' }); return; }
+    if (!nextPath && anchor) { scrollToAnchor(anchor); return; }
     const targetPath = nextPath || '/';
     const method = replace ? 'replaceState' : 'pushState';
     window.history[method]({}, '', anchor ? `${targetPath}#${anchor}` : targetPath);
     setLocation(getLocation());
     if (replace) return;
-    requestAnimationFrame(() => anchor ? document.querySelector(`#${anchor}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : window.scrollTo({ top: 0, behavior: 'auto' }));
+    if (!anchor) window.scrollTo({ top: 0, behavior: 'instant' });
+    else if (location.path === getLocation().path) requestAnimationFrame(() => scrollToAnchor(anchor));
   };
   useEffect(() => {
     const anchor = window.location.hash.slice(1);
     if (!anchor) return undefined;
-    const frame = requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    const frame = requestAnimationFrame(() => scrollToAnchor(anchor));
     return () => cancelAnimationFrame(frame);
   }, [location.path]);
   return [location, navigate];
@@ -98,7 +113,12 @@ function App() {
       <Page navigate={navigate} language={language} setLanguage={setLanguage} />
     </Suspense>;
   }
-  return <SiteShell key={language} navigate={navigate} path={path} language={language} setLanguage={setLanguage}><main id="main-content" tabIndex="-1"><Page navigate={navigate} kind={route?.kind} language={language} setLanguage={setLanguage} search={search} /></main></SiteShell>;
+  return <SiteShell key={language} navigate={navigate} path={path} language={language} setLanguage={setLanguage}>
+    {homeNotice => <main id="main-content" tabIndex="-1">
+      <Page navigate={navigate} kind={route?.kind} language={language} setLanguage={setLanguage}
+        search={search} homeNotice={homeNotice} />
+    </main>}
+  </SiteShell>;
 }
 
 export default App;
