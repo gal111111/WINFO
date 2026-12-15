@@ -8,9 +8,11 @@ import { LegalPage } from './pages/LegalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ContentPage } from './pages/ContentPage';
 import { ScienceParkPage } from './pages/ScienceParkPage';
+import { FinancingCalculatorPage } from './pages/FinancingCalculatorPage';
 import { getUi, toSimplified } from './content/site';
 import { canonicalUrl, pageMetadata } from './content/pageMetadata';
 import { initialLanguage, savePreference } from './lib/preferences';
+import { financingPath } from './lib/financingCalculator';
 import './styles.css';
 import './components/service-surfaces.css';
 import './components/home-hero.css';
@@ -34,6 +36,7 @@ const routes = {
   '/start/company-registration': { component: CompanyRegistrationWizard, key: 'registrationStart', standalone: true },
   '/bud-fund': { component: BudFundPage, key: 'bud' },
   '/pricing': { component: ContentPage, kind: 'pricing', key: 'pricing' },
+  [financingPath]: { component: FinancingCalculatorPage, key: 'financingCalculator' },
   '/cases': { component: ContentPage, kind: 'cases', key: 'cases' },
   '/about': { component: ContentPage, kind: 'about', key: 'about' },
   '/contact': { component: ContentPage, kind: 'contact', key: 'contact' },
