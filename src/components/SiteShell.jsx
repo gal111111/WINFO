@@ -1,4 +1,5 @@
 import { ServiceSearch } from './ServiceSearch';
+import { financingPath } from '../lib/financingCalculator';
 import { useEffect, useRef, useState } from 'react';
 import { contact, getContent, getUi, languages, toSimplified } from '../content/site';
 import { readPreference, savePreference } from '../lib/preferences';
@@ -49,6 +50,8 @@ export function Header({ navigate, path, language, setLanguage }) {
   const mobileTrigger = useRef(null);
   const { serviceGroups } = getContent(language);
   const copy = getUi(language);
+  const financingLabel = language === 'en' ? 'Financing calculator'
+    : language === 'zh-Hans' ? '企业融资试算' : '企業融資試算';
   const currentService = serviceGroups.flatMap(group => group.items).find(item => item.to === path);
 
   const go = (to) => {
@@ -127,7 +130,7 @@ export function Header({ navigate, path, language, setLanguage }) {
         {primaryLinks(copy).map(([label, to]) => <SiteLink key={to} to={to} navigate={go}
           aria-current={path === to ? 'page' : undefined} onPointerEnter={closeHoveredMenu}>{label}</SiteLink>)}
       </nav>
-      <ServiceSearch language={language} groups={serviceGroups} pages={primaryLinks(copy)}
+      <ServiceSearch language={language} groups={serviceGroups} pages={[[financingLabel, financingPath], ...primaryLinks(copy)]}
         closeMenu={() => { setMenuMode(null); setMobileOpen(false); }} navigate={go} />
       <LanguageSwitch language={language} setLanguage={setLanguage} />
       <a className="button header-cta" href={consultationUrl(copy.initialConsultation, language)} target="_blank" rel="noreferrer">{copy.freeConsultation} <Icon name="arrowCircle" size={18} /></a>

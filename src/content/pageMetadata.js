@@ -5,6 +5,7 @@ export const pageMetadata = {
   '/start/company-registration': ['Start a Hong Kong company enquiry | WINFO', 'Share the general details WINFO needs to review your Hong Kong company registration enquiry.'],
   '/bud-fund': ['BUD Fund application support | WINFO', 'Initial BUD Fund assessment, project planning, document preparation and coordination.'],
   '/pricing': ['Pricing | WINFO', 'WINFO service scope and pricing framework.'],
+  '/financing-calculator': ['商業流動性與銀行融資計算器 | WINFO 盈豐', '試算香港企業融資的每月供款、總利息及總還款，比較不同年期並查看八成信貸擔保準備資料。'],
   '/cases': ['Engagement scenarios | WINFO', 'Illustrative WINFO business service scenarios.'],
   '/about': ['About WINFO | Hong Kong Business Solutions', 'How WINFO supports Hong Kong and cross-border businesses.'],
   '/contact': ['Contact WINFO', 'Contact WINFO for Hong Kong business service enquiries.'],

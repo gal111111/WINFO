@@ -1,6 +1,7 @@
 import { getUi, toSimplified } from '../content/site';
 import { Icon, consultationUrl } from './SiteShell';
 import { SiteLink } from './SiteLink';
+import { financingPath } from '../lib/financingCalculator';
 
 const tools = [
   {
@@ -22,10 +23,10 @@ const tools = [
     drawing: <path d="M3 26h26M7 22v-8h6v8m5 0V9h6v13M3 10l15-6m-5-2 5 2-2 5" />,
   },
   {
-    to: '/cases',
-    zh: ['服務情境', '了解三種常見情況'],
-    en: ['Service examples', 'Explore three scenarios'],
-    drawing: <path d="M16 9Q10 5 3 7v18q7-2 13 2 6-4 13-2V7q-7-2-13 2v18M7 12l5 1m-5 4 5 1m8-5 5-1m-5 6 5-1" />,
+    to: financingPath,
+    zh: ['企業融資試算', '比較月供、利息和年期'],
+    en: ['Financing calculator', 'Compare monthly repayments'],
+    drawing: <path d="M8 4h16a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM10 8h12v5H10zm1 10h1m7 0h1m-9 5h1m7 0h1" />,
   },
 ];
 
